@@ -258,7 +258,17 @@ end
 -- For Wanderer Maps' atlas: where the creatures and objects your quests still ask for stand (SpawnData.lua, by
 -- packs), and who takes back a quest that is done.
 
-local MOST_MARKS = 180 -- on one map
+-- The objects of the world that hold an item a quest asks (item -> objects), read the first time they are asked for.
+local heldFrom
+local function Held()
+	if not heldFrom then
+		heldFrom = Read(ns.HELD_SOURCE) or {}
+		ns.HELD_SOURCE = nil
+	end
+	return heldFrom
+end
+
+local MOST_MARKS = 600 -- on one map (a guard: your whole log on one zone stays well under)
 local SPAWN_CELL = 2 -- percent of the map: one mark per thing asked and per cell
 local REDRAWN_SPAWNS = { -- the old map's bounds of the maps Forever redrew: { continent, min x, min y, max x, max y }
 	[1519] = { 0, -9175.2, 36.7, -8278.9, 1381 }, [215] = { 1, -3697.9, -3089.6, -272.9, 2048 },
@@ -345,6 +355,10 @@ function ns.ObjectivesOn(map)
 							for _, unit in ipairs(drops[ask.id] or EMPTY) do
 								local name = Names("units")[unit]
 								EachSpawn(data.u, unit, map, function(x, y) Mark("loot", name, words or ask.name, x, y, unit) end)
+							end
+							-- (what lies on the ground: the plants, crates and chests that hold it)
+							for _, object in ipairs(Held()[ask.id] or EMPTY) do
+								EachSpawn(data.o, object, map, function(x, y) Mark("use", Names("objects")[object] or ask.name, words or ask.name, x, y) end)
 							end
 						end
 					end
@@ -1710,20 +1724,13 @@ end
 -- nearest first when you stand on their continent, else by name.
 -- The merchants that sell what the quests ask, the objects of the world that hold it (item -> NPCs, objects), read
 -- the first time they are asked for.
-local soldFrom, heldFrom
+local soldFrom
 local function Sold()
 	if not soldFrom then
 		soldFrom = Read(ns.SOLD_SOURCE) or {}
 		ns.SOLD_SOURCE = nil
 	end
 	return soldFrom
-end
-local function Held()
-	if not heldFrom then
-		heldFrom = Read(ns.HELD_SOURCE) or {}
-		ns.HELD_SOURCE = nil
-	end
-	return heldFrom
 end
 
 -- Those of a list, one of each name (the nearest), the placed and nearest first.
