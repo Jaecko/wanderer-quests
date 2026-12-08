@@ -269,6 +269,7 @@ local function Held()
 end
 
 local MOST_MARKS = 600 -- on one map (a guard: your whole log on one zone stays well under)
+local QUEST_MOST = 150 -- for one quest: a plant found everywhere never takes the room of the others
 local SPAWN_CELL = 2 -- percent of the map: one mark per thing asked and per cell
 local REDRAWN_SPAWNS = { -- the old map's bounds of the maps Forever redrew: { continent, min x, min y, max x, max y }
 	[1519] = { 0, -9175.2, 36.7, -8278.9, 1381 }, [215] = { 1, -3697.9, -3089.6, -272.9, 2048 },
@@ -335,11 +336,15 @@ function ns.ObjectivesOn(map)
 			else
 				local objectives = Safe(log.GetQuestObjectives, id)
 				objectives = type(objectives) == "table" and objectives or EMPTY
-				local cells = {}
+				local cells, first, cut = {}, #marks + 1, false
 				local function Mark(kind, name, words, x, y, unit)
 					-- (one mark per cell for each thing asked: two creatures side by side keep their own)
 					local cell = tostring(unit or name) .. "@" .. math.floor(x / SPAWN_CELL) .. ":" .. math.floor(y / SPAWN_CELL)
-					if cells[cell] or #marks >= MOST_MARKS then return end
+					if cells[cell] then return end
+					if #marks >= MOST_MARKS or #marks - first + 1 >= QUEST_MOST then
+						cut = true
+						return
+					end
 					cells[cell] = true
 					marks[#marks + 1] = { kind = kind, quest = id, title = title, name = name, words = words, x = x / 100, y = y / 100,
 						unit = unit }
@@ -363,6 +368,8 @@ function ns.ObjectivesOn(map)
 						end
 					end
 				end
+				-- (more places than shown: said on its marks, the atlas then shows the game's own shape too)
+				if cut then for at = first, #marks do marks[at].partial = true end end
 			end
 		end
 	end
