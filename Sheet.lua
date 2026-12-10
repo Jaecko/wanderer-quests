@@ -25,7 +25,7 @@ local DROPPERS = 3 -- creatures named under an item; the others in its "..."
 local DOT, DOT_GAP, DOTS_MOST = 6, 4, 12
 local ACTIONS = 88 -- room kept at a line's right for its actions under the mouse
 
-local sheet, scroll, content, owner, bar
+local sheet, scroll, content, owner, bar, voice
 local shown -- the quest shown
 local texts, rows, rules = {}, {}, {} -- made once, used again at each drawing
 local used = { texts = 0, rows = 0, rules = 0 }
@@ -640,8 +640,13 @@ local function Draw()
 	wipe(pending)
 	Facts(quest, status, asks)
 	local objective, story = ns.Texts(quest)
+	-- (Spoken's speaker stands on the rule of the first words the sheet says, unless the story is kept folded)
+	local voiceRule
+	local settings = W.Settings("quests")
+	local folded = story and settings and settings.foldStory and UNTAKEN[status] and not unfolded[quest.id]
 	if objective then
 		Section(L.OBJECTIVE)
+		voiceRule = not folded and rules[used.rules] or nil
 		Line("GameTooltipText", C.text, objective)
 	end
 	if asks[1] then Asks(quest, asks) end
@@ -656,9 +661,9 @@ local function Draw()
 	After(quest)
 	if story then
 		Section(L.STORY)
+		voiceRule = voiceRule or (not folded and rules[used.rules]) or nil
 		-- (an option: the story of a quest not taken yet kept for its giver, unless asked)
-		local settings = W.Settings("quests")
-		if settings and settings.foldStory and UNTAKEN[status] and not unfolded[quest.id] then
+		if folded then
 			local row = Row()
 			row.text:SetText(Muted(L.STORY_LATER))
 			Finish(row)
@@ -677,6 +682,12 @@ local function Draw()
 		end
 	end
 	if not (objective or story) then Line("GameTooltipTextSmall", C.soft, quest.seen and L.SEEN_NOTE or L.NO_TEXT, 12) end
+	-- Spoken's speaker (needs Wanderer 1.4.125): hidden unless Spoken has a voice for this quest
+	if voice then
+		voice:ClearAllPoints()
+		voice:SetPoint("BOTTOMRIGHT", voiceRule or content, "TOPRIGHT", 0, 1)
+		if not (voiceRule and voice:Refresh()) then voice:Hide() end
+	end
 	for index = used.texts + 1, #texts do texts[index]:Hide() end
 	for index = used.rows + 1, #rows do
 		rows[index]:Hide()
@@ -771,6 +782,11 @@ local function Create()
 	content = CreateFrame("Frame", nil, scroll)
 	content:SetSize(WIDTH - margin * 2, 1)
 	scroll:SetScrollChild(content)
+	-- Spoken reads the quest aloud (a core that has the button: Wanderer 1.4.125).
+	if W.Skin.SpokenButton then
+		voice = W.Skin.SpokenButton(content, function() return shown and shown.id end, 16)
+		sheet.voice = voice
+	end
 	-- The main action (placed under the facts).
 	sheet.main = W.Skin.Button(content, "", function(self)
 		if self.who then Follow(self.who, self.info) end
