@@ -1,9 +1,9 @@
 # Wanderer Quests 1.2.49
 
 ### New
-- Quest sheet: when Spoken has a voice for the quest, a small speaker above its first section reads it aloud (click again to stop). Needs Wanderer 1.4.125 for the button; without it, nothing changes.
+- Quest sheet: when Spoken has a voice for the quest, a small speaker above its first section reads it aloud (click again to stop). Needs Wanderer 1.4.128 for the button; without it, nothing changes.
 
-# Wanderer Quests 1.2.48
+1.2.48
 
 ### Fixed
 - Quest areas on the atlas: things to gather on the ground (crates, plants, chests) now have their areas, the smaller camps of a creature are no longer left out, and creatures found at new places in WoW Forever show there too.
