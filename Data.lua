@@ -466,7 +466,7 @@ function ns.LearnShown(event)
 end
 
 -- The game's quest log in sight (its own window, or beside the map): what it shows is never changed.
-local LOG_WINDOWS = { "QuestLogFrame", "QuestLogDetailFrame", "QuestLogPopupDetailFrame", "QuestMapFrame", "WorldMapFrame" }
+local LOG_WINDOWS = { "QuestLogFrame", "QuestLogDetailFrame", "QuestLogPopupDetailFrame", "QuestMapFrame", "WorldMapFrame", "FlightMapFrame" }
 local function LogInSight()
 	for _, name in ipairs(LOG_WINDOWS) do
 		local frame = _G[name]

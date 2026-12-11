@@ -111,8 +111,13 @@ local Store = ns.TrackerStore
 
 local function Log() return C_QuestLog end
 
+-- (what is written into the game's watch list waits for the game's maps to close: they would rebuild their quest marks
+-- under our name; meanwhile the list shows what was asked)
+local WhenClosed = U.WhenMapClosed or function(_, fn) fn() return true end
+local watchAsked = {}
 local function Watched(id)
 	local log = Log()
+	if id ~= nil and watchAsked[id] ~= nil then return watchAsked[id] end
 	if not (log and log.GetQuestWatchType) then return false end
 	return Clean(Safe(log.GetQuestWatchType, id)) ~= nil
 end
@@ -126,15 +131,25 @@ function ns.WatchQuest(id)
 	local log = Log()
 	if Watched(id) then return true end
 	if not (id and log and log.AddQuestWatch) then return false end
-	Safe(log.AddQuestWatch, id)
-	if Watched(id) then return true end
-	local most = WatchLimit()
-	local count = log.GetNumQuestWatches and Clean(Safe(log.GetNumQuestWatches))
-	-- (refused for another reason (the quest gone): nothing said)
-	if most and type(count) == "number" and count < most then return false end
-	local words = _G.QUEST_WATCH_TOO_MANY
-	W.Print((most and type(words) == "string" and words:find("%d", 1, true)) and words:format(most) or L.TRACKER_WATCH_FULL)
-	return false
+	local function Add()
+		watchAsked[id] = nil
+		Safe(log.AddQuestWatch, id)
+		if Watched(id) then return true end
+		local most = WatchLimit()
+		local count = log.GetNumQuestWatches and Clean(Safe(log.GetNumQuestWatches))
+		-- (refused for another reason (the quest gone): nothing said)
+		if most and type(count) == "number" and count < most then return false end
+		local words = _G.QUEST_WATCH_TOO_MANY
+		W.Print((most and type(words) == "string" and words:find("%d", 1, true)) and words:format(most) or L.TRACKER_WATCH_FULL)
+		return false
+	end
+	-- (a game's map open: followed here at once, in the game's list once it is closed)
+	if U.MapShown and U.MapShown() then
+		watchAsked[id] = true
+		WhenClosed("watch" .. id, Add)
+		return true
+	end
+	return Add()
 end
 
 -- The quest's kind as the game's log tells it, short after its level, as Classic writes it: "+" elite or for a
@@ -358,56 +373,12 @@ end
 
 local Refresh, Scroll
 
--- The game's own focus (its map's arrow) kept on the quest in front: given again when the game lets it go, drawn
--- again when one of its objectives changes. A pin you follow on the map is left alone; a quest chosen on the
--- game's map is the one in front from then on.
-local steered = 0 -- when Wanderer last set the game's focus (its own changes are not your choices)
-local focusState -- the quest in front's objectives as last seen
-local refocus = false -- back in the world (a reload, a loading screen): the quest in front given to the game again
-
-local function Steer(id)
-	local super = _G.C_SuperTrack
-	if not (super and super.SetSuperTrackedQuestID) then return end
-	steered = GetTime()
-	Safe(super.SetSuperTrackedQuestID, id or 0)
-end
-
-local function StateOf(id)
-	local words = { Clean(Safe(Log().IsComplete, id)) and "done" or "" }
-	for _, objective in ipairs(Objectives(id)) do
-		words[#words + 1] = (objective.done and "+" or "-") .. (objective.count or "")
-	end
-	return table.concat(words, ";")
-end
-
-local function KeepFocus()
-	local super = _G.C_SuperTrack
-	local id = Store().featured
-	if not (id and super and super.GetSuperTrackedQuestID and Log() and Watched(id)) then
-		focusState = nil
-		return
-	end
-	if super.IsSuperTrackingUserWaypoint and Clean(Safe(super.IsSuperTrackingUserWaypoint)) then return end
-	local state = StateOf(id)
-	local before = focusState
-	focusState = state
-	-- (the game may still name it after a reload without following it any more: given again, once)
-	if refocus then
-		refocus = false
-		Steer(0)
-		return Steer(id)
-	end
-	if Clean(Safe(super.GetSuperTrackedQuestID)) ~= id then return Steer(id) end
-	-- (the same quest given again: the game draws its arrow where its next objective is)
-	if before and before ~= state then
-		Steer(0)
-		Steer(id)
-	end
-end
+-- The quest in front is Wanderer's own (Store().featured): the game's own focus (C_SuperTrack, its map's arrow) is never
+-- written from here. Its map rebuilds its quest marks at every change of the focus, under the name of whoever wrote
+-- it, and the game refuses that ("action blocked", SetPassThroughButtons). The arrow in the world is Wanderer Maps'.
 
 -- The game's focus changed by you on its map: that quest in front (followed), or none.
 local function FocusChosen()
-	if GetTime() - steered < 0.5 then return end
 	local map = _G.WorldMapFrame
 	if not (map and map.IsShown and map:IsShown()) then return end
 	local super = _G.C_SuperTrack
@@ -420,17 +391,14 @@ local function FocusChosen()
 	if id == mine.featured then return end
 	if id ~= 0 and not Watched(id) then return end
 	mine.featured = id ~= 0 and id or nil
-	focusState = nil
 	Refresh()
 end
 
--- The quest in front, or none (the game's own focus follows).
+-- The quest in front, or none.
 function ns.Feature(id)
 	local mine = Store()
 	if mine.featured == id then id = nil end
 	mine.featured = id
-	focusState, refocus = nil, false
-	Steer(id)
 	Skin.Play("click")
 	Refresh()
 end
@@ -480,8 +448,6 @@ local function Inherit(id, tries)
 		return
 	end
 	mine.featured, handedIn = id, nil
-	focusState, refocus = nil, false
-	Steer(id)
 	Refresh()
 end
 
@@ -581,7 +547,14 @@ end
 -- No longer followed (the game's watch list).
 function ns.Unfollow(id)
 	local log = Log()
-	if log and log.RemoveQuestWatch then Safe(log.RemoveQuestWatch, id) end
+	if log and log.RemoveQuestWatch then
+		watchAsked[id] = false
+		WhenClosed("watch" .. id, function()
+			watchAsked[id] = nil
+			Safe(log.RemoveQuestWatch, id)
+			Refresh()
+		end)
+	end
 	Refresh()
 end
 
@@ -623,6 +596,8 @@ local function WithSelected(id, act)
 	local log = Log()
 	if not (log and log.SetSelectedQuest) then return end
 	local before = log.GetSelectedQuest and Clean(Safe(log.GetSelectedQuest))
+	-- (the game's map open: its log's choice is left as it is, it would redraw the map's marks under our name)
+	if before ~= id and U.MapShown and U.MapShown() then return nil end
 	if before ~= id then Safe(log.SetSelectedQuest, id) end
 	local ok = act(log)
 	if before ~= id and log.GetSelectedQuest then Safe(log.SetSelectedQuest, before or 0) end
@@ -1234,7 +1209,6 @@ local function Draw()
 		root:Hide()
 		return
 	end
-	if settled then KeepFocus() end
 	if InCombatLockdown() then
 		dirty = true
 		return InPlace()
@@ -1713,7 +1687,7 @@ function ns.InitTracker()
 		if event == "PLAYER_ENTERING_WORLD" then
 			-- (a moment later: the game's list in the place you gave it, read, then put away)
 			return C_Timer.After(1, function()
-				settled, refocus = true, true
+				settled = true
 				ReadGameSpot()
 				Place()
 				Refresh()
