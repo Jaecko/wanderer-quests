@@ -636,7 +636,7 @@ local function AbandonItems(log)
 	local names = {}
 	for _, item in ipairs(list) do
 		item = Clean(item)
-		if item then names[#names + 1] = U.ItemName(item) or ("#" .. tostring(item)) end
+		if item then names[#names + 1] = (ns.ItemLabel(item)) end
 	end
 	return names[1] and table.concat(names, ", ") or nil
 end

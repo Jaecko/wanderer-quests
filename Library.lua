@@ -27,7 +27,7 @@ local function BookName(book)
 	local name = U.ItemName(book.item)
 	if name then return name end
 	ns.AskItem(book.item)
-	return Clean(Safe(C_QuestLog.GetTitleForQuestID, book.quest)) or ("#" .. book.item)
+	return Clean(Safe(C_QuestLog.GetTitleForQuestID, book.quest)) or (ns.ItemLabel(book.item))
 end
 
 local function MapName(map) return U.MapName(map) or "?" end

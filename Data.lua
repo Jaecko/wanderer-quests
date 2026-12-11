@@ -224,7 +224,7 @@ local function Who(quest, kinds, items)
 	if first then return first end
 	local item = items and (row.i or EMPTY)[1]
 	if item then
-		return { kind = "Item", id = item, name = U.ItemName(item) or ("#" .. item) }
+		return { kind = "Item", id = item, name = (ns.ItemLabel(item)) }
 	end
 	return nil
 end
@@ -701,6 +701,16 @@ function ns.AskItem(id)
 	return true
 end
 function ns.ItemRefused(id) return refused[id] == true end
+
+-- An item's name for a screen: the game's, else the one Wanderer kept, else "..." while it comes; never its number.
+-- (asked here too: its arrival draws the window again, see ns.Awaited)
+function ns.ItemLabel(id, redraw)
+	local name = U.ItemName(id)
+	if name then return name, true end
+	ns.AskItem(id)
+	if U.ItemLabel then return U.ItemLabel(id, redraw) end
+	return "...", false
+end
 
 -- What it gives: { choice = { items, one of them yours }, given = { items }, money (copper), seen (as the game
 -- gives them, else the old base's) }; each item { id, count, name, link, icon, quality } (name and link nil

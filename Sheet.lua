@@ -68,7 +68,7 @@ end
 -- What it asks, to the reminders: an item (how many, you will see how many you carry), a creature or an
 -- object; nothing asked: the quest itself, where to go.
 local function AddAsk(quest, ask)
-	local name = ask.name or ("#" .. ask.id)
+	local name = ask.name or (ask.kind == "Item" and (ns.ItemLabel(ask.id))) or ("#" .. ask.id)
 	if ask.kind == "Item" then
 		return W.AddTodo(L.TODO_LINE:format(name, ns.QuestName(quest)),
 			{ key = "wquests:" .. quest.id .. ":i:" .. ask.id, item = ask.id, count = ask.count })
