@@ -1350,6 +1350,7 @@ Scroll = function(delta)
 	if delta < 0 and not root.more then return end
 	offset = math.max(0, offset - delta)
 	Draw()
+	if Skin.RefreshHover then Skin.RefreshHover(root) end
 end
 
 -- Dragging a quest by its handle: a line shows where it goes; let go, it goes there (among its group).
@@ -1604,9 +1605,10 @@ function ns.RefreshTracker()
 		pending = false
 		GameList()
 		Draw()
+		if Skin.RefreshHover then Skin.RefreshHover(root) end
 	end)
 end
-Refresh = ns.RefreshTracker
+Refresh =ns.RefreshTracker
 ns.DrawTracker = function() GameList() Draw() end -- (tests: at once)
 
 function ns.InitTracker()
