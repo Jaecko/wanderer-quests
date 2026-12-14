@@ -1593,6 +1593,10 @@ local function Place()
 	if InCombatLockdown() then return U.AfterFight("questsTrackerPlace", Place) end
 	root:ClearAllPoints()
 	root:SetPoint(place[1], UIParent, place[2], place[3], place[4])
+	-- (above the game's list, kept only unseen in a fight: its blocks must not catch the hover and the clicks)
+	local game = _G.ObjectiveTrackerFrame
+	local level = game and game.GetFrameLevel and Clean(Safe(game.GetFrameLevel, game))
+	if type(level) == "number" then root:SetFrameLevel(level + 20) end
 end
 
 -- Start ----------------------------------------------------------------------------------------------------------------
