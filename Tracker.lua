@@ -1074,13 +1074,28 @@ local function DrawQuest(parent, quest, y, featured, compact)
 	return y
 end
 
--- The quest's item: a button of the game's protected kind, beside its title (made and placed out of a fight).
+-- The quest's item: a button of the game's protected kind, beside its title (made and placed out of a fight). The one
+-- the game names for the quest, else (it names none for many old quests) the one our data says is used for it: in your
+-- bags and with a use. { link, icon, id, index (the game's own) }, or nil.
 local function ItemOf(quest)
-	if not GetQuestLogSpecialItemInfo then return nil end
-	local link, icon, _, whenDone = Safe(GetQuestLogSpecialItemInfo, quest.index)
+	-- (its place in the log as it is now: the others move up when one leaves, before the list is drawn again)
+	local log = Log()
+	local index = log and Clean(Safe(log.GetLogIndexForQuestID, quest.id))
+	if not index then return nil end
+	local link, icon, _, whenDone = Safe(GetQuestLogSpecialItemInfo, index)
 	link, icon, whenDone = Clean(link), Clean(icon), Clean(whenDone)
-	if not link or (quest.complete and not whenDone) then return nil end
-	return link, icon
+	if link then
+		if quest.complete and not whenDone then return nil end
+		return { link = link, icon = icon, id = tonumber(tostring(link):match("item:(%d+)")), index = index }
+	end
+	if quest.complete or quest.failed or not (C_Item and C_Item.GetItemCount and C_Item.GetItemSpell and ns.HasData()) then return nil end
+	local known = ns.Quest(quest.id)
+	for _, id in ipairs(known and known.row and known.row.t or {}) do
+		if (Clean(Safe(C_Item.GetItemCount, id)) or 0) > 0 and Clean(Safe(C_Item.GetItemSpell, id)) then
+			return { link = LinkOf(id) or ("item:" .. id), icon = Clean(Safe(C_Item.GetItemIconByID, id)), id = id }
+		end
+	end
+	return nil
 end
 
 local function ItemButton()
@@ -1104,13 +1119,21 @@ local function ItemButton()
 	button.edges = Skin.Edges(button, GOLD[1], GOLD[2], GOLD[3], 0.35)
 	button.cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
 	button.cooldown:SetAllPoints()
+	-- (how many of it, when there are several)
+	button.count = button:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+	button.count:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
 	Skin.ItemTooltip(button, function(self) return self.link end)
 	return button
 end
 
 local function Cooldown(button)
-	if not (button.index and GetQuestLogSpecialItemCooldown) then return end
-	local start, duration, enable = Safe(GetQuestLogSpecialItemCooldown, button.index)
+	if not button.link then return end
+	local start, duration, enable
+	if button.index then
+		start, duration, enable = Safe(GetQuestLogSpecialItemCooldown, button.index)
+	elseif button.id then
+		start, duration, enable = Safe(C_Item.GetItemCooldown or C_Container and C_Container.GetItemCooldown, button.id)
+	end
 	start, duration, enable = Clean(start), Clean(duration), Clean(enable)
 	if start and duration and duration > 0 and enable ~= 0 then button.cooldown:SetCooldown(start, duration) else button.cooldown:Clear() end
 end
@@ -1121,15 +1144,18 @@ local function PlaceItems()
 	local wanted = {}
 	for _, row in ipairs(rows) do
 		if row.kind == "quest" and row:IsShown() then
-			local link, icon = ItemOf(row.quest)
-			if link then wanted[row.quest.id] = { row = row, link = link, icon = icon, index = row.quest.index } end
+			local item = ItemOf(row.quest)
+			if item then
+				item.row = row
+				wanted[row.quest.id] = item
+			end
 		end
 	end
 	for id, button in pairs(items) do
 		if not wanted[id] then
 			button:Hide()
 			button:ClearAllPoints()
-			button.link, button.index = nil, nil
+			button.link, button.index, button.id = nil, nil, nil
 			itemPool[#itemPool + 1] = button
 			items[id] = nil
 		end
@@ -1137,9 +1163,11 @@ local function PlaceItems()
 	for id, want in pairs(wanted) do
 		local button = items[id] or ItemButton()
 		items[id] = button
-		button.link, button.index = want.link, want.index
+		button.link, button.index, button.id = want.link, want.index, want.id
 		button:SetAttribute("type", "item")
-		button:SetAttribute("item", want.link)
+		button:SetAttribute("item", want.id and ("item:" .. want.id) or want.link)
+		local count = want.id and C_Item and Clean(Safe(C_Item.GetItemCount, want.id)) or 0
+		button.count:SetText(count > 1 and tostring(count) or "")
 		button.icon:SetTexture(want.icon or 134400)
 		button:ClearAllPoints()
 		button:SetPoint("TOPRIGHT", want.row, "TOPLEFT", -16, 2)
@@ -1681,7 +1709,7 @@ function ns.InitTracker()
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN",
 		"ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "BAG_UPDATE_COOLDOWN", "UNIT_QUEST_LOG_CHANGED",
-		"SUPER_TRACKING_CHANGED", "QUEST_TIMERS_CHANGED" }) do
+		"SUPER_TRACKING_CHANGED", "QUEST_TIMERS_CHANGED", "BAG_UPDATE_DELAYED" }) do
 		pcall(events.RegisterEvent, events, event)
 	end
 	events:SetScript("OnEvent", function(_, event, unit, ...)
@@ -1691,6 +1719,12 @@ function ns.InitTracker()
 		if event == "BAG_UPDATE_COOLDOWN" then
 			for _, button in pairs(items) do Cooldown(button) end
 			return
+		end
+		-- (a quest's item just given, or used up: its button alone; in a fight, once it is over)
+		if event == "BAG_UPDATE_DELAYED" then
+			if not On() then return end
+			if InCombatLockdown() then dirty = true return end
+			return PlaceItems()
 		end
 		if event == "PLAYER_ENTERING_WORLD" then
 			-- (a moment later: the game's list in the place you gave it, read, then put away)
