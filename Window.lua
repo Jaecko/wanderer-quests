@@ -1200,6 +1200,8 @@ function ns.Init()
 			local quest = Live() and ns.HasData() and ns.Quest(id)
 			return quest and quest.zone and ns.MapOf(quest.zone) or nil
 		end,
+		-- (Wanderer Bags: what an item is of use to, see ns.ItemUse: nil when no quest is known for it)
+		ItemUse = function(item) return Live() and ns.ItemUse(item) or nil end,
 		Entrances = function() return Live() and ns.EntranceList() or {} end,
 		-- (where the creatures your quests ask for stand, who takes a finished one back, on a map)
 		Objectives = function(map) return Live() and ns.ObjectivesOn(map) or {} end,

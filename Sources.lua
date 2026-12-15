@@ -115,6 +115,9 @@ end
 function ns.InitSources()
 	local watcher = CreateFrame("Frame")
 	watcher:RegisterEvent("QUEST_LOG_UPDATE")
-	watcher:SetScript("OnEvent", function() asked = nil end)
+	watcher:SetScript("OnEvent", function()
+		asked = nil
+		ns.ForgetUses()
+	end)
 	if U.OnItemTooltip then U.OnItemTooltip(OnTooltip) end
 end

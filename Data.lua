@@ -1123,6 +1123,113 @@ function ns.Ready(quest)
 	return complete[quest.id]
 end
 
+-- What an item is of use to ---------------------------------------------------------------------------------
+-- For Wanderer Bags: the quests an item is for (QuestData.lua: asked, starting it, given by it, used on the way),
+-- and where you stand with them.
+
+local usedBy -- item -> quest ids (negative: done again and again; 0: never said to be of no more use)
+local function UsedBy()
+	if not usedBy then
+		usedBy = Read(ns.USE_SOURCE) or {}
+		ns.USE_SOURCE = nil
+	end
+	return usedBy
+end
+
+-- A quest's name, nil until the game gives the one the data lacks (asked of it once).
+local asked = {}
+local function UseName(id, quest)
+	if quest and (quest.title or quest.name) then return ns.QuestName(quest) end
+	local title = C_QuestLog and Clean(Safe(C_QuestLog.GetTitleForQuestID, id))
+	if not title and not asked[id] and C_QuestLog and C_QuestLog.RequestLoadQuestByID then
+		asked[id] = true
+		Safe(C_QuestLog.RequestLoadQuestByID, id)
+	end
+	return title
+end
+
+-- One quest of an item: "active", "later" (and its rank: the one open to you first), "done", "foreign".
+local function UseOf(id, again, quest)
+	if InLog(id) then return "active" end
+	-- (a quest the data does not keep, an event's, a profession's: only what the game says of it)
+	if not quest then return Done(id) and not again and "done" or "later", 3 end
+	if not ns.ForYou(quest) and not Done(id) then return "foreign" end
+	local status = ns.Status(quest)
+	if status == "closed" then
+		-- (closed by another one still in your log: its twin asks for the same, a rival may be given up)
+		for _, other in ipairs(Twins()[quest.name or quest.title] or EMPTY) do
+			if InLog(other) then return "active" end
+		end
+		for _, other in ipairs(quest.exclusiveTo or EMPTY) do
+			if InLog(other) then return "later", 3 end
+		end
+	end
+	-- (done, or closed by one that is done: the game says so. "passed" is only worked out from the data: not enough to
+	-- say an item is of no more use)
+	if status == "passed" then return "later", 3 end
+	if status == "done" or status == "closed" then
+		if again then return "later", 2 end
+		return "done"
+	end
+	return "later", status == "available" and 0 or 1
+end
+
+local function ItemUse(item)
+	local names, best = { done = {}, foreign = {} }, nil
+	local reward = false
+	for _, signed in ipairs(UsedBy()[item] or EMPTY) do
+		local id, again = math.abs(signed), signed < 0
+		if id == 0 then
+			reward = true
+		else
+			local quest = ns.Quest(id)
+			local state, rank = UseOf(id, again, quest)
+			local name = UseName(id, quest)
+			if state == "active" then return { state = state, quest = name } end
+			if state == "later" then
+				local from = quest and quest.requiredLevel or 0
+				-- (one done again and again after the others: cloth to give is for no quest in particular)
+				if again then rank = rank + 4 end
+				if not best or rank < best.rank or (rank == best.rank and from < best.from) then
+					best = { state = state, quest = name, again = again, rank = rank, from = from,
+						level = from > (you.level or 1) and from or nil }
+				end
+			elseif name then
+				table.insert(names[state], name)
+			else
+				names[state].unnamed = true
+			end
+		end
+	end
+	if best then return best end
+	for _, state in ipairs({ "done", "foreign" }) do
+		local list = names[state]
+		if list[1] or list.unnamed then
+			-- (a quest's reward, or asked by a quest the data leaves out: never said to be of no more use)
+			return { state = reward and "reward" or state, quest = list[1] and table.concat(list, ", ") or nil }
+		end
+	end
+	return nil
+end
+
+-- { state = "active" (a quest of your log), "later" (one not taken yet; level: when it needs more than yours;
+-- again: one done again and again), "done" (all behind you), "foreign" (not for your race, class or side),
+-- "reward" (behind you, but a quest's reward or one the data is not sure of), quest = its name or names, nil when not known }, else nil: no
+-- quest known. Kept until the log changes, a second at most (a quest just handed in is said done a moment late).
+local USES_AGE = 1
+local uses, usesAt
+function ns.ForgetUses() uses = nil end
+function ns.ItemUse(item)
+	if not (item and ns.HasData()) then return nil end
+	local now = GetTime()
+	if not uses or now - usesAt > USES_AGE then
+		uses, usesAt = {}, now
+		ns.ReadYou()
+	end
+	if uses[item] == nil then uses[item] = ItemUse(item) or false end
+	return uses[item] or nil
+end
+
 -- What comes after a quest: the quests (for you) that have it before them (a choice among others too).
 function ns.Next(quest)
 	Reverse()
