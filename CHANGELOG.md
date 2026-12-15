@@ -1,6 +1,5 @@
-# Wanderer Quests 1.2.53
+# Wanderer Quests 1.2.55
 
-### Fixed
-- Needs Wanderer 1.4.171: an older Wanderer is told instead of a list that does not refresh under the mouse.
-- In a fight, the game's own quest list, kept unseen under Wanderer's, no longer catches the mouse: hovers and clicks reach Wanderer's list.
-- After a wheel turn or a redraw under a still mouse, the line under it shows its own tip and highlight, no longer the previous one's (needs Wanderer 1.4.165).
+### New
+- The list of quests followed shows the item a quest has you use beside its title, ready to click, for the old quests the game names no item for too; how many are left is written on it.
+- Wanderer Bags can ask what an item is still for: the quests that ask for it, start from it or use it on the way, and where you stand with them (needs Wanderer Bags 1.2.27).
