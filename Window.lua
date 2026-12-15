@@ -1143,13 +1143,11 @@ function ns.Init()
 			o.Under(o.Slider("QUESTS_TRACKER_SCALE", L.TRACKER_SCALE, "quests.trackerScale", function(value)
 				return ("%d %%"):format(math.floor(value * 100 + 0.5))
 			end, RedrawTracker), tracker, trackerOn)
-			-- (placing is a mouse's: not offered under the pad, whenever it is taken up)
 			if W.PlaceMode then
-				local place = o.Under(o.Button(L.TRACKER_PLACE, L.TRACKER_PLACE_BUTTON, L.TRACKER_PLACE_DESC, function()
+				o.Under(o.Button(L.TRACKER_PLACE, L.TRACKER_PLACE_BUTTON, L.TRACKER_PLACE_DESC, function()
 					o.CloseSettings()
 					if W.PlaceMode then W.PlaceMode() end
 				end), tracker, trackerOn)
-				if type(place) == "table" then place.hidden = function() return U.UsingPad and U.UsingPad() or false end end
 			end
 			o.Header(L.SECTION_WORLD_MAP)
 			-- (the givers on the world map: a display, on; the lower quests a choice under it)

@@ -319,8 +319,8 @@ local function PlaceMenu(who, extra, info)
 	if who and who.x and maps then
 		menu[#menu + 1] = { text = L.ACTION_ROUTE_MENU, glyph = "plus", onClick = function() ToRoute(who, info) end }
 	end
-	-- (a link in the chat: the mouse's, the pad writes no line)
-	if who and who.x and maps and maps.ChatLink and not (U.UsingPad and U.UsingPad()) then
+	-- (a link in the chat; with a controller, who hears it is asked)
+	if who and who.x and maps and maps.ChatLink then
 		menu[#menu + 1] = { text = L.ACTION_LINK, glyph = "chevron", onClick = function() LinkInChat(who) end }
 	end
 	return menu

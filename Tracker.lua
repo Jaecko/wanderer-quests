@@ -689,8 +689,8 @@ function ns.QuestActions(quest, where)
 	end
 	local who = inLog and Clean(Safe(log.IsComplete, quest.id)) and Ender(quest.id)
 	if who then Add(L.TRACKER_GO:format(who.name or "?"), "chevron", function() GoHandIn(who, quest) end) end
-	-- (a link in the chat: the mouse's, the pad writes no line)
-	if not (U.UsingPad and U.UsingPad()) then Add(L.TRACKER_LINK, "chevron", function() ns.LinkQuest(quest) end) end
+	-- (a link in the chat; with a controller, who hears it is asked)
+	Add(L.TRACKER_LINK, "chevron", function() ns.LinkQuest(quest) end)
 	if inLog and Shareable(quest.id) then Add(L.TRACKER_SHARE, "plus", function() Share(quest) end) end
 	if inLog then
 		if watched then
@@ -746,8 +746,7 @@ local function HeadingMenu(owner)
 			Refresh()
 		end)
 		menu:CreateDivider()
-		-- (placing is a mouse's: not offered under the pad)
-		if W.PlaceMode and not (U.UsingPad and U.UsingPad()) then menu:CreateButton(L.TRACKER_PLACE, function() W.PlaceMode() end) end
+		if W.PlaceMode then menu:CreateButton(L.TRACKER_PLACE, function() W.PlaceMode() end) end
 		if W.OpenOptions then menu:CreateButton(L.TRACKER_SETTINGS, function() W.OpenOptions("ext:quests") end) end
 	end)
 end
