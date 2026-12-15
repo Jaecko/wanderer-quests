@@ -1,5 +1,8 @@
-# Wanderer Quests 1.2.55
+# Wanderer Quests 1.2.56
 
 ### New
-- The list of quests followed shows the item a quest has you use beside its title, ready to click, for the old quests the game names no item for too; how many are left is written on it.
-- Wanderer Bags can ask what an item is still for: the quests that ask for it, start from it or use it on the way, and where you stand with them (needs Wanderer Bags 1.2.27).
+- 342 quests of WoW Forever that were missing, with who gives them and where they stand: more than a hundred on Mount Hyjal, Krol'dok Stronghold, Alcaz Prison, Blackmaw Hold, the Drowned City, Shen'dralas, the Riverglades, Azshara, the camping quests of every race.
+- The Dungeons tab has Forever's own dungeons: Krol'dok Stronghold, the Drowned City, Alcaz Prison, Blackmaw Hold, the Shaper's Terrace, and the Hall of Thanes, the Ruins of Lordaeron, the Excavation Site and the City of Dalaran, until now among the zones.
+
+### Fixed
+- Three quests of Gnomeregan and Zul'Farrak stood among the zones: they are with their dungeon.
