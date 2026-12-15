@@ -57,9 +57,6 @@ local settled = false -- the game's list read and put away only once the world i
 
 local function Settings() return W.Settings and W.Settings("quests") or nil end
 
--- Another addon draws the quests followed (Questie's tracker, Kaliel's Tracker...): left to it.
-local function Other() return W.Yields and W.Yields("questTracker") or nil end
-
 -- Wanderer Maps there, its atlas on: a click on a title shows the quest there, the pin on hover puts it in front.
 -- (a Maps that says whether its atlas is on is asked; an older one is taken at its word)
 function ns.OnAtlas()
@@ -77,7 +74,7 @@ end
 
 function ns.TrackerOn()
 	local settings = Settings()
-	return settings ~= nil and settings.tracker ~= false and not Other()
+	return settings ~= nil and settings.tracker ~= false
 end
 local On = ns.TrackerOn
 

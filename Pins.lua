@@ -11,7 +11,6 @@ local L = ns.L
 -- givers fade. A pin hovered: who and what; clicked: the quest in Quests;
 -- Ctrl+click: its giver a step of Wanderer Maps' route; Shift+click: a map
 -- link in the chat's box (the grammar of every place of Quests and Maps).
--- Questie drawing its own givers: none of these (no two "!" for one giver).
 
 local W = Wanderer
 local U = W.Util
@@ -28,7 +27,7 @@ local provider
 local function Settings() return W.Settings("quests") end
 local function Wanted()
 	local settings = Settings()
-	return settings and settings.mapGivers ~= false and not (W.Yields and W.Yields("questGivers"))
+	return settings and settings.mapGivers ~= false
 end
 
 -- The pin ---------------------------------------------------------------------------------------------------

@@ -986,17 +986,15 @@ local function Attach()
 	end
 	if Menu and Menu.ModifyMenu and not attached.menus then
 		attached.menus = true
-		local function AddLine(owner, root, tracker)
-			-- (Questie's tracker in the game's place: its menu left alone)
-			if tracker and W.Yields and W.Yields("questTracker") then return end
+		local function AddLine(owner, root)
 			if not Settings() then return end -- (Wanderer off)
 			local id = type(owner) == "table" and Clean(owner.questID or owner.id)
 			if type(id) ~= "number" or not (root and root.CreateButton) then return end
 			if root.CreateDivider then root:CreateDivider() end
 			root:CreateButton(L.SHOW_HERE, function() ns.Reveal(id) end)
 		end
-		pcall(Menu.ModifyMenu, "MENU_QUEST_MAP_LOG_TITLE", function(owner, root) AddLine(owner, root, false) end)
-		pcall(Menu.ModifyMenu, "MENU_QUEST_OBJECTIVE_TRACKER", function(owner, root) AddLine(owner, root, true) end)
+		pcall(Menu.ModifyMenu, "MENU_QUEST_MAP_LOG_TITLE", function(owner, root) AddLine(owner, root) end)
+		pcall(Menu.ModifyMenu, "MENU_QUEST_OBJECTIVE_TRACKER", function(owner, root) AddLine(owner, root) end)
 	end
 	return attached.map and attached.popup and attached.menus
 end
@@ -1109,7 +1107,7 @@ function ns.Init()
 		addon = ADDON,
 		title = L.QUESTS,
 		news = L.NEWS_LINES,
-		defaults = { remind = false, foldStory = true, filter = "all", hideDone = true, mapGivers = false, mapLow = false,
+		defaults = { remind = false, foldStory = true, filter = "all", hideDone = true, mapGivers = true, mapLow = false,
 			-- The quests followed on the screen, in the game's list's place.
 			tracker = true, trackerGroup = true, trackerCompact = false, trackerRest = true, trackerCombat = true,
 			trackerHeight = 420, trackerScale = 1, trackerBackground = false },
@@ -1134,7 +1132,6 @@ function ns.Init()
 			o.Header(L.SECTION_TRACKER)
 			local function RedrawTracker() ns.RefreshTracker() end
 			local tracker = o.Checkbox("quests", "tracker", L.TRACKER, L.TRACKER_DESC, RedrawTracker)
-			o.Yield(tracker, "questTracker")
 			local trackerOn = o.IsOn("quests", "tracker")
 			for _, key in ipairs({ "trackerGroup", "trackerCompact", "trackerRest", "trackerCombat", "trackerBackground" }) do
 				local upper = key:gsub("^tracker", "TRACKER_"):upper()
@@ -1154,10 +1151,8 @@ function ns.Init()
 				if type(place) == "table" then place.hidden = function() return U.UsingPad and U.UsingPad() or false end end
 			end
 			o.Header(L.SECTION_WORLD_MAP)
-			-- (the givers on the world map: a display, on, left to Questie when it draws its own; the lower
-			-- quests a choice under it)
+			-- (the givers on the world map: a display, on; the lower quests a choice under it)
 			local givers = o.Checkbox("quests", "mapGivers", L.MAP_GIVERS, L.MAP_GIVERS_DESC, function() ns.RefreshMapPins() end)
-			o.Yield(givers, "questGivers")
 			o.Under(o.Checkbox("quests", "mapLow", L.MAP_LOW, L.MAP_LOW_DESC, function() ns.RefreshMapPins() end), givers,
 				o.IsOn("quests", "mapGivers"))
 			o.Header(L.SECTION_SHEET)
