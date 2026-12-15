@@ -232,4 +232,10 @@ ns.LOCALES.zhCN = {
 		SEARCH_MORE = "搜索：前 %d 个任务，请输入更多字",
 		SOURCE_MORE = "还有 %d 处更远的地方。",
 		STATUS_SHUT = "暂不可接",
+		FOREVER_SIGN = "标记 Forever 的新任务",
+		FOREVER_SIGN_DESC = "旧世界没有的任务，标题后会有一个小小的金色无穷符号，在列表、任务详情和对话中都可见。",
+		FOREVER_WORDS = "旧世界没有的任务。",
+		TRACKER_HERE = "只显示你所在的区域",
+		TRACKER_HERE_DESC = "其他地方的任务收在“其他地方”一行中，点击即可展开。",
+		TRACKER_ELSEWHERE = "其他地方",
 }

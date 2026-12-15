@@ -232,4 +232,10 @@ ns.LOCALES.zhTW = {
 		SEARCH_MORE = "搜尋：前 %d 個任務，請輸入更多字",
 		SOURCE_MORE = "還有 %d 處更遠的地方。",
 		STATUS_SHUT = "暫不可接",
+		FOREVER_SIGN = "標記 Forever 的新任務",
+		FOREVER_SIGN_DESC = "舊世界沒有的任務，標題後會有一個小小的金色無限符號，在列表、任務詳情和對話中都可見。",
+		FOREVER_WORDS = "舊世界沒有的任務。",
+		TRACKER_HERE = "只顯示你所在的區域",
+		TRACKER_HERE_DESC = "其他地方的任務收在「其他地方」一行中，點擊即可展開。",
+		TRACKER_ELSEWHERE = "其他地方",
 }

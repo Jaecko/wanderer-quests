@@ -235,6 +235,12 @@ local LOCALES = {
 		SEARCH_MORE = "Search: the first %d quests, type more letters",
 		SOURCE_MORE = "%d more places, farther away.",
 		STATUS_SHUT = "Not open to you now",
+		FOREVER_SIGN = "New quests of Forever marked",
+		FOREVER_SIGN_DESC = "A small gold infinity after the title of every quest the old world did not have, on the list, the sheet and in conversations.",
+		FOREVER_WORDS = "A quest the old world did not have.",
+		TRACKER_HERE = "The zone you are in alone",
+		TRACKER_HERE_DESC = "The quests of elsewhere hold on one line, Elsewhere, unfolded with a click.",
+		TRACKER_ELSEWHERE = "Elsewhere",
 	},
 }
 -- The client's language comes in its own file, loaded after this one (Locales/<code>.lua).

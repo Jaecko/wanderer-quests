@@ -340,9 +340,24 @@ function ns.TrackerModel()
 		if quest.id == mine.featured then featured = quest else rest[#rest + 1] = quest end
 	end
 	table.sort(rest, function(a, b) return (position[a.id] or 0) < (position[b.id] or 0) end)
+	-- (the zone you are in alone, an option: the others in one last group, "Elsewhere", folded until asked)
+	local here, elsewhere = HereKey(), {}
+	if Setting("trackerHere") == true then
+		for index = #rest, 1, -1 do
+			local quest = rest[index]
+			if (quest.dungeon and "dungeons" or quest.header) ~= here then
+				quest.group = "elsewhere"
+				table.insert(elsewhere, 1, table.remove(rest, index))
+			end
+		end
+	end
+	local function With(groups)
+		if elsewhere[1] then groups[#groups + 1] = { key = "elsewhere", title = L.TRACKER_ELSEWHERE, quests = elsewhere } end
+		return featured, groups, #quests
+	end
 	if Setting("trackerGroup") == false then
 		for _, quest in ipairs(rest) do quest.group = "all" end
-		return featured, { { key = "all", quests = rest } }, #quests
+		return With({ { key = "all", quests = rest } })
 	end
 	local groups, byKey = {}, {}
 	for _, quest in ipairs(rest) do
@@ -357,13 +372,12 @@ function ns.TrackerModel()
 		end
 		group.quests[#group.quests + 1] = quest
 	end
-	local here = HereKey()
 	table.sort(groups, function(a, b)
 		if (a.key == here) ~= (b.key == here) then return a.key == here end
 		if (a.key == "dungeons") ~= (b.key == "dungeons") then return b.key == "dungeons" end
 		return a.first < b.first
 	end)
-	return featured, groups, #quests
+	return With(groups)
 end
 
 -- Changes ------------------------------------------------------------------------------------------------------------
@@ -568,6 +582,11 @@ function ns.ToggleWatch(id)
 	return true
 end
 
+-- ("Elsewhere" starts folded, the zones open: only what you changed is kept)
+function ns.Folded(key)
+	local changed = Store().folded[key] == true
+	return changed ~= (key == "elsewhere")
+end
 function ns.Fold(key)
 	local folded = Store().folded
 	folded[key] = not folded[key] or nil
@@ -718,6 +737,10 @@ local function HeadingMenu(owner)
 			ChangeSetting("trackerGroup", Setting("trackerGroup") == false)
 			Refresh()
 		end)
+		menu:CreateCheckbox(L.TRACKER_HERE, function() return Setting("trackerHere") == true end, function()
+			ChangeSetting("trackerHere", Setting("trackerHere") ~= true)
+			Refresh()
+		end)
 		menu:CreateCheckbox(L.TRACKER_COMPACT, function() return Setting("trackerCompact") == true end, function()
 			ChangeSetting("trackerCompact", Setting("trackerCompact") ~= true)
 			Refresh()
@@ -748,6 +771,7 @@ local function QuestTip(row)
 	local quest = row.quest
 	if not quest then return end
 	local lines = { { quest.title, GOLD[1], GOLD[2], GOLD[3] } }
+	if ns.IsForever(quest.id) then lines[#lines + 1] = ns.TipLine(L.FOREVER_WORDS, "soft") end
 	if quest.header then lines[#lines + 1] = ns.TipLine(quest.level and L.TRACKER_LEVEL_IN:format(quest.level, quest.header) or quest.header, "soft") end
 	for _, objective in ipairs(quest.objectives) do
 		lines[#lines + 1] = ns.TipLine((objective.done and "+ " or "- ") .. objective.words .. (objective.count and ("  " .. objective.count) or ""),
@@ -919,6 +943,7 @@ end
 
 local function TitleWords(quest)
 	local words = quest.level and ("[%d%s] %s"):format(quest.level, quest.tag or "", quest.title) or quest.title
+	words = words .. ns.ForeverMark(quest.id, 13)
 	if quest.new then words = words .. "  " .. (rawget(Skin, "ScreenColorize") or Skin.Colorize)(L.TRACKER_NEW, "gold") end
 	return words
 end
@@ -1293,7 +1318,7 @@ local function Draw()
 	local function Fits(height) return ly + height <= room end
 	if not mine.closed then
 		for _, group in ipairs(groups) do
-			local folded = group.title and mine.folded[group.key]
+			local folded = group.title and ns.Folded(group.key)
 			local entries = { group.title and { kind = "group", group = group } or nil }
 			if not folded then
 				for _, quest in ipairs(group.quests) do entries[#entries + 1] = { kind = "quest", quest = quest } end

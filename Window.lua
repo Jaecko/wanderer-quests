@@ -268,7 +268,7 @@ local function DrawQuests()
 		if node then
 			local quest = node.quest
 			local depth = node.drawDepth or 0
-			node.name = ns.QuestName(quest)
+			node.name = ns.QuestName(quest) .. ns.ForeverMark(quest.id, 13)
 			node.indent = depth * INDENT + SIGN + 4 + LEVEL_WIDTH + 8
 			local done = node.status == "done" or node.status == "passed"
 			-- (another of a choice taken: muted, its sign faded; its words stay readable)
@@ -304,6 +304,7 @@ local function DrawQuests()
 				local holds = ns.Missing(quest)
 				if holds[1] then tip[#tip + 1] = L.STILL_NEEDS:format(table.concat(holds, quest.any and " / " or ", ")) end
 			end
+			if ns.IsForever(quest.id) then tip[#tip + 1] = L.FOREVER_WORDS end
 			if better then tip[#tip + 1] = L.HAS_UPGRADE end
 			if node.place then tip[#tip + 1] = node.place end
 			node.tip = tip
@@ -1107,9 +1108,9 @@ function ns.Init()
 		addon = ADDON,
 		title = L.QUESTS,
 		news = L.NEWS_LINES,
-		defaults = { remind = false, foldStory = true, filter = "all", hideDone = true, mapGivers = true, mapLow = false,
+		defaults = { remind = false, foldStory = true, filter = "all", hideDone = true, mapGivers = true, mapLow = false, foreverSign = true,
 			-- The quests followed on the screen, in the game's list's place.
-			tracker = true, trackerGroup = true, trackerCompact = false, trackerRest = true, trackerCombat = true,
+			tracker = true, trackerGroup = true, trackerHere = false, trackerCompact = false, trackerRest = true, trackerCombat = true,
 			trackerHeight = 420, trackerScale = 1, trackerBackground = false },
 		ranges = { ["quests.trackerHeight"] = { 200, 800, 20 }, ["quests.trackerScale"] = { 0.8, 1.6, 0.05 } },
 		-- (its list in the game's place: Wanderer's own look of the game's list has nothing to dress then)
@@ -1133,7 +1134,7 @@ function ns.Init()
 			local function RedrawTracker() ns.RefreshTracker() end
 			local tracker = o.Checkbox("quests", "tracker", L.TRACKER, L.TRACKER_DESC, RedrawTracker)
 			local trackerOn = o.IsOn("quests", "tracker")
-			for _, key in ipairs({ "trackerGroup", "trackerCompact", "trackerRest", "trackerCombat", "trackerBackground" }) do
+			for _, key in ipairs({ "trackerGroup", "trackerHere", "trackerCompact", "trackerRest", "trackerCombat", "trackerBackground" }) do
 				local upper = key:gsub("^tracker", "TRACKER_"):upper()
 				local row = o.Checkbox("quests", key, L[upper], L[upper .. "_DESC"], RedrawTracker)
 				o.Under(row, tracker, trackerOn)
@@ -1156,6 +1157,10 @@ function ns.Init()
 			o.Under(o.Checkbox("quests", "mapLow", L.MAP_LOW, L.MAP_LOW_DESC, function() ns.RefreshMapPins() end), givers,
 				o.IsOn("quests", "mapGivers"))
 			o.Header(L.SECTION_SHEET)
+			o.Checkbox("quests", "foreverSign", L.FOREVER_SIGN, L.FOREVER_SIGN_DESC, function()
+				ns.RefreshTracker()
+				ns.RefreshSheet()
+			end)
 			o.Checkbox("quests", "foldStory", L.FOLD_STORY, L.FOLD_STORY_DESC, function() ns.RefreshSheet() end)
 			o.Header(L.SECTION_NOTICES)
 			o.Checkbox("quests", "remind", L.REMIND, L.REMIND_DESC)
@@ -1167,6 +1172,10 @@ function ns.Init()
 	-- (Wanderer off: each answers nothing, quietly: no sheet, no quest, empty lists)
 	local function Live() return Settings() ~= nil end
 	_G.WandererQuests = { Reveal = function(id) if Live() then ns.Reveal(id) end end,
+		-- (a quest the old world did not have, the sign wanted; its sign after a title, "" for the others; its words)
+		IsForever = function(id) return Live() and ns.IsForever(id) end,
+		ForeverMark = function(id, size) return Live() and ns.ForeverMark(id, size) or "" end,
+		FOREVER_WORDS = L.FOREVER_WORDS,
 		-- (Wanderer Maps' atlas: the dungeon doors { name, map, x, y, raid } and the givers on a map { name, x, y, quests })
 		Front = function(id) if Live() then ns.PutInFront(id) end end,
 		-- (the quest in front of the list, the one you pinned: nil when none)

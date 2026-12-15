@@ -232,4 +232,10 @@ ns.LOCALES.frFR = {
 		SEARCH_MORE = "Recherche : les %d premières quêtes, tapez plus de lettres",
 		SOURCE_MORE = "%d autres endroits, plus loin.",
 		STATUS_SHUT = "Pas ouverte pour vous",
+		FOREVER_SIGN = "Signaler les quêtes nouvelles de Forever",
+		FOREVER_SIGN_DESC = "Un petit infini doré après le titre de chaque quête que l'ancien monde n'avait pas, dans la liste, sur la fiche et dans les conversations.",
+		FOREVER_WORDS = "Une quête que l'ancien monde n'avait pas.",
+		TRACKER_HERE = "Seulement la zone où vous êtes",
+		TRACKER_HERE_DESC = "Les quêtes d'ailleurs tiennent sur une ligne, « Ailleurs », à déplier d'un clic.",
+		TRACKER_ELSEWHERE = "Ailleurs",
 }

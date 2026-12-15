@@ -232,4 +232,10 @@ ns.LOCALES.deDE = {
 		SEARCH_MORE = "Suche: die ersten %d Quests, tippe mehr Buchstaben",
 		SOURCE_MORE = "%d weitere Orte, weiter entfernt.",
 		STATUS_SHUT = "Derzeit nicht offen",
+		FOREVER_SIGN = "Neue Quests von Forever kennzeichnen",
+		FOREVER_SIGN_DESC = "Ein kleines goldenes Unendlichkeitszeichen hinter dem Titel jeder Quest, die es in der alten Welt nicht gab, in der Liste, auf dem Blatt und in Gesprächen.",
+		FOREVER_WORDS = "Eine Quest, die es in der alten Welt nicht gab.",
+		TRACKER_HERE = "Nur die Zone, in der du bist",
+		TRACKER_HERE_DESC = "Die Quests von anderswo stehen in einer Zeile, Anderswo, die ein Klick aufklappt.",
+		TRACKER_ELSEWHERE = "Anderswo",
 }

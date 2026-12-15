@@ -232,4 +232,10 @@ ns.LOCALES.ptBR = {
 		SEARCH_MORE = "Busca: as %d primeiras missões, digite mais letras",
 		SOURCE_MORE = "Mais %d lugares, mais longe.",
 		STATUS_SHUT = "Indisponível agora",
+		FOREVER_SIGN = "Marcar as missões novas do Forever",
+		FOREVER_SIGN_DESC = "Um pequeno infinito dourado depois do título de cada missão que o velho mundo não tinha, na lista, na ficha e nas conversas.",
+		FOREVER_WORDS = "Uma missão que o velho mundo não tinha.",
+		TRACKER_HERE = "Só a zona em que você está",
+		TRACKER_HERE_DESC = "As missões de outros lugares cabem em uma linha, Em outro lugar, aberta com um clique.",
+		TRACKER_ELSEWHERE = "Em outro lugar",
 }

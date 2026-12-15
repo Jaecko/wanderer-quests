@@ -107,6 +107,20 @@ function ns.Quest(id)
 	return quests[id]
 end
 
+-- A quest the old world did not have (its last number is under 10 000): born with Forever or brought by it. A small
+-- gold infinity after its title, an option; mark(id, size) -> "" for the others.
+local OLD_WORLD = 10000
+local FOREVER_MARK = " |TInterface\\AddOns\\WandererQuests\\Media\\Forever:%d:%d:0:0:64:64:0:64:14:50|t"
+function ns.IsForever(id)
+	local settings = W.Settings and W.Settings("quests")
+	return type(id) == "number" and id >= OLD_WORLD and settings ~= nil and settings.foreverSign ~= false
+end
+function ns.ForeverMark(id, size)
+	if not ns.IsForever(id) then return "" end
+	size = size or 12
+	return FOREVER_MARK:format(math.floor(size * 0.56 + 0.5), size)
+end
+
 -- A quest's name in your language: the game's when it knows it (kept once given), else the data's.
 -- A quest's link put in the chat's box, as Shift and a click does in the game's log (never sent: yours to send);
 -- the game's own link when it gives one, else one made the game's way. False when no box opens.

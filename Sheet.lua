@@ -635,7 +635,7 @@ local function Draw()
 	local quest = shown
 	used.texts, used.rows, used.rules, y = 0, 0, 0, 0
 	local status = ns.Status(quest)
-	sheet.title:SetText(ns.QuestName(quest))
+	sheet.title:SetText(ns.QuestName(quest) .. ns.ForeverMark(quest.id, 16))
 	local asks = ns.Asks(quest)
 	wipe(pending)
 	Facts(quest, status, asks)

@@ -232,4 +232,10 @@ ns.LOCALES.koKR = {
 		SEARCH_MORE = "검색: 처음 %d개 퀘스트, 글자를 더 입력하세요",
 		SOURCE_MORE = "더 먼 장소 %d곳.",
 		STATUS_SHUT = "지금은 받을 수 없음",
+		FOREVER_SIGN = "Forever의 새 퀘스트 표시",
+		FOREVER_SIGN_DESC = "옛 세계에 없던 퀘스트의 제목 뒤에 작은 금빛 무한대 표시를 답니다. 목록, 퀘스트 상세, 대화에서 보입니다.",
+		FOREVER_WORDS = "옛 세계에는 없던 퀘스트입니다.",
+		TRACKER_HERE = "지금 있는 지역만",
+		TRACKER_HERE_DESC = "다른 곳의 퀘스트는 '다른 곳' 한 줄로 접히며, 클릭하면 펼쳐집니다.",
+		TRACKER_ELSEWHERE = "다른 곳",
 }

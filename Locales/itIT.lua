@@ -232,4 +232,10 @@ ns.LOCALES.itIT = {
 		SEARCH_MORE = "Ricerca: le prime %d missioni, scrivi più lettere",
 		SOURCE_MORE = "Altri %d luoghi, più lontani.",
 		STATUS_SHUT = "Non disponibile ora",
+		FOREVER_SIGN = "Segnalare le missioni nuove di Forever",
+		FOREVER_SIGN_DESC = "Un piccolo infinito dorato dopo il titolo di ogni missione che il vecchio mondo non aveva, nella lista, sulla scheda e nelle conversazioni.",
+		FOREVER_WORDS = "Una missione che il vecchio mondo non aveva.",
+		TRACKER_HERE = "Solo la zona in cui sei",
+		TRACKER_HERE_DESC = "Le missioni di altri luoghi stanno su una riga, Altrove, che si apre con un clic.",
+		TRACKER_ELSEWHERE = "Altrove",
 }
