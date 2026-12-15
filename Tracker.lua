@@ -1539,6 +1539,8 @@ local function Hook(frame)
 	end
 end
 
+-- (the game's tracker is not tucked or put off-screen like a window: it stays on the screen with its parts, and only the
+-- quest modules are folded in QuestPartsAway; RemoveModule would taint the secure item buttons its rows carry)
 GameList = function()
 	local frame = _G.ObjectiveTrackerFrame
 	if not (frame and settled) then return end
