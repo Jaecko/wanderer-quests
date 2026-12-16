@@ -190,6 +190,7 @@ function ns.DrawLibrary()
 		end
 	end
 	list.empty:SetShown(#rows == 0)
+	view:Place()
 end
 
 -- The books still to find as a route of Wanderer Maps (each the nearest from the last).
@@ -225,7 +226,6 @@ function ns.LibraryView(parent, width)
 	view.route:SetHeight(24)
 	view.route:SetPoint("RIGHT", view.librarian, "LEFT", -6, 0)
 	Skin.Tooltip(view.route, L.LIBRARY_ROUTE_DESC)
-	view.summary:SetPoint("RIGHT", view.route, "LEFT", -10, 0)
 	list = Skin.Table(view, {
 		width = width, rows = MAX_ROWS, rowHeight = ROW, titles = false, icon = true,
 		onClick = function(entry, mouse)
@@ -239,13 +239,37 @@ function ns.LibraryView(parent, width)
 		end,
 		onDraw = ns.DrawLibrary,
 		padRight = true, padRightWord = "MORE", -- (its right click: the book's choices)
-		columns = { { key = "sure", width = 110 }, { key = "zone", width = 230 }, { key = "level", width = 40, justify = "RIGHT" },
+		columns = { { key = "sure", width = 110, drop = 1 }, { key = "zone", width = 230, grow = 1 }, { key = "level", width = 40, justify = "RIGHT" },
 			{ key = "pad", width = Skin.ROW_MORE } },
 	})
-	list:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -40)
 	list:SetPoint("RIGHT", view, "RIGHT", 0, 0)
 	list.empty:SetText(L.LIBRARY_NONE)
-	function view:Fit(height) list:Fit(height - 40) end
+	-- Its summary beside the buttons when it fits there; else under them, on its own lines (and the list lower).
+	function view:Place()
+		local across = self.width
+		local buttons = view.librarian:GetWidth() + (view.route:IsShown() and view.route:GetWidth() + 6 or 0)
+		local room = across - buttons - 10
+		view.summary:ClearAllPoints()
+		view.summary:SetWordWrap(true)
+		local top = 40
+		if U.Measure(view.summary, "GetStringWidth", 0) <= room then
+			view.summary:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -10)
+			view.summary:SetWidth(room)
+		else
+			view.summary:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -38)
+			view.summary:SetWidth(across)
+			top = 44 + U.Measure(view.summary, "GetStringHeight", 14)
+		end
+		list:ClearAllPoints()
+		list:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -top)
+		list:SetPoint("RIGHT", view, "RIGHT", 0, 0)
+		list:Resize(across, (self.height or 0) - top)
+	end
+	function view:Resize(newWidth, height)
+		self.width, self.height = newWidth, height
+		self:Place()
+	end
+	view.width = width
 	view:Hide()
 	return view
 end

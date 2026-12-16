@@ -16,11 +16,12 @@ local U = W.Util
 local Skin = W.Skin
 
 local WIDTH, HEIGHT = 900, 600 -- at first; then as you leave it
-local MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_HEIGHT = 720, 540, 1600, 1100
+local MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_HEIGHT = 720, 610, 1600, 1100
 local KIT_ROW = rawget(Skin, "ROW") -- (the kit's row heights; read raw: an older Wanderer has none)
 local ROW = KIT_ROW and KIT_ROW.compact or 24 -- the places
 local QUEST_ROW = KIT_ROW and KIT_ROW.compact or 24 -- the quests
 local LEFT_WIDTH = 290
+local LEFT_MAX = 400 -- (the places' column widens a little with the window, never narrower than at first)
 local GAP = 24
 local TOP = 70 -- the heading, above the lists
 -- (the game look: the heading in the game's bar; the tabs, the search, the "?" and the cog on one top line, the
@@ -719,16 +720,6 @@ function TopLine()
 	window.search:SetWidth(math.max(SEARCH_LEAST, math.min(SEARCH_WIDTH, room - (tabs:GetWidth() or 0))))
 end
 
--- The lists as tall as the window lets them.
-local function Fit()
-	if not window then return end
-	local margin = Skin.Margin() + 8
-	local height = window:GetHeight() - Top(margin) - margin
-	dungeonList:Fit(height)
-	questList:Fit(height - HEADER)
-	libraryView:Fit(height)
-end
-
 -- Shown: where you stand read again, the lists. (the rewards of your log are read when the window opens, not at
 -- each quest taken or given back)
 local function Shown()
@@ -796,63 +787,74 @@ local function MakeHeader(right)
 	header.hideDone:SetPoint("LEFT", header.filter, "RIGHT", 16, 0)
 end
 
-local function Create()
-	window = Skin.CreateWindow("WandererQuestsWindow", "MEDIUM")
-	-- (the game's quest log sounds, as Wanderer's own reminders)
-	Skin.Sounds(window, "IG_QUEST_LOG_OPEN", "IG_QUEST_LOG_CLOSE")
-	Skin.Dress(window, { "CENTER", UIParent, "CENTER", 0, 40 }, "questsPos")
-	local saved = State().size
-	-- (never taller than the screen: its foot always in reach)
-	local maxHeight = math.max(MIN_HEIGHT, math.min(MAX_HEIGHT, (UIParent:GetHeight() or MAX_HEIGHT) - 48))
-	window:SetSize(Skin.Within(saved and saved[1] or WIDTH, MIN_WIDTH, MAX_WIDTH), Skin.Within(saved and saved[2] or HEIGHT, MIN_HEIGHT, maxHeight))
-	local _, title, margin = Skin.Header(window, "Wanderer", L.QUESTS, { settings = "ext:quests" })
+-- Where the window's pieces go for a size: the places on the left take a little more room as the window widens, the
+-- place chosen the rest; the lists hold as many rows as fit.
+local function PlaceAll(_, width, height)
+	if not (dungeonList and libraryView) then return end
+	local margin = Skin.Margin() + 8
+	local left = Skin.Within(math.floor(LEFT_WIDTH + (width - WIDTH) * 0.2 + 0.5), LEFT_WIDTH, LEFT_MAX)
+	local room = height - Top(margin) - margin
+	local right = width - left - GAP - margin * 2
+	-- (the filter and its check on one line; on two when the words are long or the place chosen narrow)
+	local two = header.filter:GetWidth() + 16 + header.hideDone:GetWidth() > right
+	local extra = two and 28 or 0
+	header.hideDone:ClearAllPoints()
+	if two then
+		header.hideDone:SetPoint("TOPLEFT", header.filter, "BOTTOMLEFT", 0, -4)
+	else
+		header.hideDone:SetPoint("LEFT", header.filter, "RIGHT", 16, 0)
+	end
+	header:SetHeight(HEADER - 8 + extra)
+	dungeonList:Resize(left, room)
+	questList:Resize(right, room - HEADER - extra)
+	libraryView:Resize(width - margin * 2, room)
+	gearView:Resize(width - margin * 2, room)
+	TopLine()
+end
+
+-- Its pieces, made once (Skin.Window has made the frame, the heading and the "?").
+local function BuildAll(self)
+	local margin, title = self.margin, self.title
 	local list = {}
 	for _, tab in ipairs(TABS) do list[#list + 1] = { tab[1], TabName(tab) } end
-	tabs = Skin.Tabs(window, list, ShowTab)
+	tabs = Skin.Tabs(self, list, ShowTab)
 	if GameLook() then
-		tabs:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -GAME_LINE)
-		local base = Skin.Rule(window)
-		base:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -GAME_RULE)
-		base:SetPoint("TOPRIGHT", window, "TOPRIGHT", -margin, -GAME_RULE)
+		tabs:SetPoint("TOPLEFT", self, "TOPLEFT", margin, -GAME_LINE)
+		local base = Skin.Rule(self)
+		base:SetPoint("TOPLEFT", self, "TOPLEFT", margin, -GAME_RULE)
+		base:SetPoint("TOPRIGHT", self, "TOPRIGHT", -margin, -GAME_RULE)
 	else
 		tabs:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, 0)
 	end
 	-- A quest by its name, from every tab.
-	local searchSoon = U.Debounce(0.3, function() SearchQuests(window.search:GetText()) end)
-	window.search = Skin.CreateInput(window, nil, 60, { hint = L.QUEST_SEARCH, onChange = function() searchSoon() end })
-	window.search:SetSize(SEARCH_WIDTH, 24)
+	local searchSoon = U.Debounce(0.3, function() SearchQuests(self.search:GetText()) end)
+	self.search = Skin.CreateInput(self, nil, 60, { hint = L.QUEST_SEARCH, onChange = function() searchSoon() end })
+	self.search:SetSize(SEARCH_WIDTH, 24)
 	if GameLook() then
 		-- (level with the cog and the "?": its middle about 14 under the top)
-		window.search:SetPoint("TOPRIGHT", window, "TOPRIGHT", -GAME_SEARCH_RIGHT, -3)
+		self.search:SetPoint("TOPRIGHT", self, "TOPRIGHT", -GAME_SEARCH_RIGHT, -3)
 	else
-		window.search:SetPoint("TOPRIGHT", window, "TOPRIGHT", -(margin + 74), -(margin + 6))
-	end
-	-- (the help beside the cog, the search left of it; a controller reads its own keys)
-	local help = Skin.Help and Skin.Help(window, L.HELP_TIP, "HEADING")
-	if help then
-		help:HookScript("OnEnter", function(self)
-			if U.UsingPad and U.UsingPad() then Skin.ShowTip(self, L.HELP_TIP_PAD, "ANCHOR_BOTTOM") end
-		end)
+		self.search:SetPoint("TOPRIGHT", self, "TOPRIGHT", -(margin + 74), -(margin + 6))
 	end
 	-- Left: the places, their levels, how many to take, a small bar of what is done.
-	dungeonList = Skin.Table(window, {
+	dungeonList = Skin.Table(self, {
 		width = LEFT_WIDTH, rows = MAX_ROWS, rowHeight = ROW, titles = false, icon = false, onClick = ChooseDungeon, onDraw = DrawPlaces,
 		columns = { { key = "range", width = 46 }, { key = "take", width = 20 }, { key = "bar", width = BAR_WIDTH } },
 	})
-	dungeonList:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -Top(margin))
-	local rule = Skin.Rule(window, true, 0.2)
+	dungeonList:SetPoint("TOPLEFT", self, "TOPLEFT", margin, -Top(margin))
+	local rule = Skin.Rule(self, true, 0.2)
 	-- (the game look: no line between the two lists, the game's quest log draws none)
 	if Skin.GameWindows and Skin.GameWindows() then rule:SetAlpha(0) end
-	window.rule = rule
+	self.rule = rule
 	rule:SetPoint("TOPLEFT", dungeonList, "TOPRIGHT", GAP / 2, 0)
-	rule:SetPoint("BOTTOM", window, "BOTTOM", 0, margin)
+	rule:SetPoint("BOTTOM", self, "BOTTOM", 0, margin)
 	-- Right: the place chosen, its quests.
-	local right = CreateFrame("Frame", nil, window)
-	window.right = right
+	local right = CreateFrame("Frame", nil, self)
+	self.right = right
 	right:SetPoint("TOPLEFT", dungeonList, "TOPRIGHT", GAP, 0)
-	right:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -margin, margin)
-	window.pick = Skin.Text(right, "GameTooltipText", "muted")
-	window.pick:SetPoint("TOP", right, "TOP", 0, -60)
+	right:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -margin, margin)
+	self.pick = Skin.Text(right, "GameTooltipText", "muted")
+	self.pick:SetPoint("TOP", right, "TOP", 0, -60)
 	MakeHeader(right)
 	questList = Skin.Table(right, {
 		width = WIDTH - LEFT_WIDTH - GAP - margin * 2, rows = MAX_ROWS, rowHeight = QUEST_ROW, titles = false, icon = false,
@@ -863,40 +865,33 @@ local function Create()
 	questList:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -8)
 	questList:SetPoint("RIGHT", right, "RIGHT", 0, 0)
 	questList:Hide()
-	-- The gear tab's sheets, across the window.
-	gearView = ns.GearView(window, window:GetWidth() - margin * 2)
-	gearView:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -Top(margin))
-	gearView:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -margin, margin)
-	-- The books' tab, across the window.
-	libraryView = ns.LibraryView(window, window:GetWidth() - margin * 2)
-	libraryView:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -Top(margin))
-	libraryView:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -margin, margin)
-	-- Its corner: dragged, the window grows or shrinks, the lists with it; its size and place kept.
-	Skin.Resizable(window, {
-		minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_WIDTH, maxHeight = maxHeight,
-		onResized = function(width, height)
-			State().size = { width, height }
-			window:SetScale(Skin.FitScale(window))
-		end,
-	})
-	window:HookScript("OnSizeChanged", function(self)
-		local skin = Skin.Get(window)
-		if skin then skin:Layout() end
-		Fit()
-		if gearView then gearView:Resize((self:GetWidth() or WIDTH) - margin * 2) end
-		TopLine()
-	end)
-	Fit()
-	TopLine()
-	-- Each time it shows: its scale (smaller when it would not fit the screen), where you stand.
-	window:HookScript("OnShow", function(self)
-		self:SetScale(Skin.FitScale(self))
+	-- The gear tab's sheets, then the books' tab, across the window.
+	gearView = ns.GearView(self, WIDTH - margin * 2)
+	gearView:SetPoint("TOPLEFT", self, "TOPLEFT", margin, -Top(margin))
+	gearView:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -margin, margin)
+	libraryView = ns.LibraryView(self, WIDTH - margin * 2)
+	libraryView:SetPoint("TOPLEFT", self, "TOPLEFT", margin, -Top(margin))
+	libraryView:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -margin, margin)
+	-- Each time it shows: where you stand (its scale and its layout are the maker's).
+	self:HookScript("OnShow", function()
 		ns.HearItems(true)
 		ns.LearnAllLog()
 		Shown()
 	end)
-	window:HookScript("OnHide", function() ns.HearItems(false) end)
-	Skin.Get(window):Layout()
+	self:HookScript("OnHide", function() ns.HearItems(false) end)
+end
+
+local function Create()
+	-- (never taller than the screen: its foot always in reach)
+	local maxHeight = math.max(MIN_HEIGHT, math.min(MAX_HEIGHT, (UIParent:GetHeight() or MAX_HEIGHT) - 48))
+	window = Skin.Window({ name = "WandererQuestsWindow", title = L.QUESTS, settings = "ext:quests", help = L.HELP_TIP, helpPad = L.HELP_TIP_PAD,
+		point = { "CENTER", UIParent, "CENTER", 0, 40 }, save = "questsPos",
+		-- (the game's quest log sounds, as Wanderer's own reminders)
+		sounds = { "IG_QUEST_LOG_OPEN", "IG_QUEST_LOG_CLOSE" },
+		-- (its size is this character's, kept in the window's own state)
+		key = "quests", size = { get = function() return State().size end, set = function(width, height) State().size = { width, height } end },
+		width = WIDTH, height = HEIGHT, minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_WIDTH, maxHeight = maxHeight,
+		Build = BuildAll, Layout = PlaceAll })
 end
 
 function ns.Window() return window end
@@ -1096,7 +1091,7 @@ end
 function ns.Init()
 	if not (W and W.RegisterExtension) then return end
 	-- (API 21: the tracker's title, objective and done roles; API 19: Util.MapOfArea, Skin.Beside; API 17: W.ChangeEverywhere; API 16: Util.ChatInsert; API 15: the kit's "⋯" and cards, its progress lines, the screen-fitted scale, Util.AfterFight)
-	if (W.API or 1) < 27 then return W.Print(L.NEEDS_WANDERER) end
+	if (W.API or 1) < 31 then return W.Print(L.NEEDS_WANDERER) end
 	-- (a weight, what you play, your talents changed: the gear judged again, at once when shown)
 	W.OnComparisonChanged(function()
 		ns.ForgetGear()

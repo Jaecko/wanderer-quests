@@ -18,7 +18,7 @@ local W = Wanderer
 local U = W.Util
 local ItemClick = ns.ItemClick
 
-local WIDTH = 420
+local WIDTH, MIN_WIDTH, MAX_WIDTH = 420, 340, 720 -- (the sheet's width: yours to drag; its height is its window's)
 local GAP = 4 -- from the window
 local ICON = 16
 local DROPPERS = 3 -- creatures named under an item; the others in its "..."
@@ -717,26 +717,26 @@ end
 
 -- The sheet's frame: beside the window, on the side the screen leaves room for (its right first). Room on
 -- neither (a 1080p screen, the window in the middle): the window slides aside for this time only (its kept
--- place comes back next time), the sheet on its right.
+-- place comes back next time), the sheet on its right. (the kind "sheet" of Wanderer's maker does it, the same
+-- for every sheet of the family; the side is kept for the tips)
 local function Place()
-	if not (sheet and owner) then return end
-	-- (Wanderer's own way: the same for every sheet of the family)
-	sheet.onLeft = W.Skin.Beside(sheet, owner, WIDTH, GAP)
+	if sheet and owner then sheet:Place(owner) end
 end
 
-local function Create()
-	sheet = W.Skin.CreateWindow("WandererQuestsSheet", "MEDIUM", owner)
-	if W.Skin.PadWindow then W.Skin.PadWindow(sheet, { side = true }) end
-	sheet:SetWidth(WIDTH)
-	sheet:EnableMouse(true)
-	-- (never half off the screen, whatever the window does)
-	sheet:SetClampedToScreen(true)
-	local margin = W.Skin.Margin() + 8
-	-- (the game look: the game's frame as its window's, the quest's name in its title bar, the cross there)
-	if GameLook() and W.Skin.GameFrame then W.Skin.GameFrame(sheet) end
-	W.Skin.CloseButton(sheet, function() ns.HideSheet() end)
-	local _, title = W.Skin.Header(sheet, L.SHEET)
-	sheet.title = title
+-- Its words laid for a width: the content takes it, the texts wrap again (drawn again only when the width changed).
+local function Lay(self, width)
+	local margin = self.margin
+	local wide = math.max(1, math.floor(width - margin * 2 + 0.5))
+	if content and content:GetWidth() ~= wide then
+		content:SetWidth(wide)
+		if sheet and sheet:IsShown() then Draw() end
+	end
+end
+
+-- Its pieces, made once (the maker has made the frame and the heading).
+local function Build(frame)
+	sheet = frame
+	local margin = frame.margin
 	sheet.title:SetPoint("RIGHT", sheet, "RIGHT", -margin - 18, 0)
 	sheet.title:SetWordWrap(true)
 	-- The quiet line under (placed as each quest needs it).
@@ -829,7 +829,18 @@ local function Create()
 		ns.RefreshMapPins()
 	end)
 	sheet:Hide()
-	W.Skin.Get(sheet):Layout()
+end
+
+local function Create()
+	W.Skin.Window({ name = "WandererQuestsSheet", kind = "sheet", parent = owner, kicker = L.SHEET, sounds = false, gap = GAP,
+		key = "questsSheet", still = "height", width = WIDTH, height = 600, minWidth = MIN_WIDTH, maxWidth = MAX_WIDTH,
+		onClose = function() ns.HideSheet() end,
+		Build = Build, Layout = Lay, Refresh = Draw,
+		-- (beside its window: the side told, the tips follow it)
+		Place = function(self, window)
+			self.super.Place(self, window)
+			self.onLeft = self.side == "left"
+		end })
 end
 
 -- A quest shown on the sheet, beside a window (on the side the screen leaves room for, again when it moves).
@@ -849,11 +860,8 @@ function ns.ShowSheet(quest, window)
 	end
 	local changed = shown ~= quest
 	shown = quest
-	Place()
-	sheet:Show()
 	if changed then scroll:SetVerticalScroll(0) end
-	Draw()
-	W.Skin.Get(sheet):Layout()
+	sheet:Open(owner)
 	-- (the givers on the world map: the others step back)
 	if changed then ns.RefreshMapPins() end
 end

@@ -13,6 +13,9 @@ local ItemClick = ns.ItemClick
 
 local ROW = rawget(Skin, "ROW") and Skin.ROW.normal or 34 -- (read raw: an older Wanderer has none)
 local SIDE_GAP = 30
+local TITLE = 22 -- (a sheet's title, above its slots)
+local ROW_LEAST, ROW_MOST = 30, 70 -- (a slot's height, as the window gives room)
+local NOTE = 16 -- (the note at the foot)
 -- The slots as on the character sheet: two columns (the game's slot ids, Data.lua's groups).
 local COLUMNS = {
 	{ { 1, "head" }, { 2, "neck" }, { 3, "shoulder" }, { 15, "back" }, { 5, "chest" }, { 9, "wrist" }, { 10, "hand" },
@@ -65,6 +68,13 @@ local function Slot(parent)
 	slot.mark:SetColorTexture(Skin.RGB("good", Skin.CHOSEN))
 	slot.mark:Hide()
 	Skin.ItemTooltip(slot, function(self) return self.link end, "ANCHOR_RIGHT")
+	-- (the quest that gives it, in whole under the item: its line may be cut by a narrow window)
+	slot:HookScript("OnEnter", function(self)
+		if self.questName and GameTooltip:IsOwned(self) then
+			GameTooltip:AddLine(self.questName, 1, 1, 1)
+			GameTooltip:Show()
+		end
+	end)
 	-- (a modified click first, the game's way; else what the sheet does with it)
 	slot:SetScript("OnClick", function(self)
 		if ItemClick(self.link) then return end
@@ -93,22 +103,31 @@ local function Sheet(parent, title, width)
 		line.stat = stat
 		sheet.stats[index] = line
 	end
-	-- Its pieces placed for a width (again when the window changes).
-	function sheet:Resize(newWidth)
+	-- Its pieces placed for a width and a row's height (again when the window changes): the characteristics on three
+	-- columns, two when the sheet is narrow.
+	function sheet:Resize(newWidth, rowHeight)
+		rowHeight = rowHeight or ROW
+		self.width, self.row = newWidth, rowHeight
 		self:SetWidth(newWidth)
 		local column = (newWidth - 12) / 2
 		local rows = {}
 		for _, slot in ipairs(self.slots) do
 			rows[slot.column] = (rows[slot.column] or 0) + 1
+			slot:SetHeight(rowHeight - 2)
 			slot:SetWidth(column)
 			slot:ClearAllPoints()
-			slot:SetPoint("TOPLEFT", self, "TOPLEFT", (slot.column - 1) * (column + 12), -(18 + (rows[slot.column] - 1) * ROW))
+			slot:SetPoint("TOPLEFT", self, "TOPLEFT", (slot.column - 1) * (column + 12), -(TITLE + (rows[slot.column] - 1) * rowHeight))
 		end
-		local top = -(18 + #COLUMNS[1] * ROW + 12)
+		local top = -(TITLE + #COLUMNS[1] * rowHeight + 8)
+		-- (three columns when the longest line fits in one, else two)
+		local need = 0
+		for _, line in ipairs(self.stats) do need = math.max(need, U.Measure(line, "GetStringWidth", 0)) end
+		local across = newWidth / 3 - 6 >= need and 3 or 2
+		self.line = self.line or 16
 		for index, line in ipairs(self.stats) do
 			line:ClearAllPoints()
-			line:SetPoint("TOPLEFT", self, "TOPLEFT", ((index - 1) % 3) * (newWidth / 3), top - math.floor((index - 1) / 3) * 16)
-			line:SetWidth(newWidth / 3 - 6)
+			line:SetPoint("TOPLEFT", self, "TOPLEFT", ((index - 1) % across) * (newWidth / across), top - math.floor((index - 1) / across) * self.line)
+			line:SetWidth(newWidth / across - 6)
 			line:SetJustifyH("LEFT")
 			line:SetWordWrap(false)
 		end
@@ -145,6 +164,17 @@ local function Fill(slot, link, under, chosen)
 		slot.name:SetText("")
 	end
 	slot.under:SetText(under or "")
+	-- (a place with no piece: its words alone, on two lines if they are long; else under the name, on one)
+	local alone = link == nil
+	slot.under:ClearAllPoints()
+	if alone then
+		slot.under:SetPoint("LEFT", slot.icon, "RIGHT", 7, 0)
+	else
+		slot.under:SetPoint("TOPLEFT", slot.name, "BOTTOMLEFT", 0, -2)
+	end
+	slot.under:SetPoint("RIGHT", slot, "RIGHT", -2, 0)
+	slot.under:SetWordWrap(alone)
+	slot.under:SetMaxLines(alone and 2 or 1)
 	slot.mark:SetShown(chosen or false)
 end
 
@@ -172,7 +202,8 @@ function ns.DrawGear()
 		target.quest = piece and piece.id
 		if piece then
 			local quest = ns.Quest(piece.id)
-			Fill(target, piece.link, Skin.Colorize(L.GEAR_GAIN:format(piece.gain), "good") .. "  " .. (quest and ns.QuestName(quest) or ""),
+			target.questName = quest and ns.QuestName(quest) or nil
+			Fill(target, piece.link, Skin.Colorize(L.GEAR_GAIN:format(piece.gain), "good") .. "  " .. (target.questName or ""),
 				true)
 			-- (what it would change: its stats against what you wear there)
 			local mine, theirs = U.ItemStats(piece.link), worn and U.ItemStats(worn) or {}
@@ -180,6 +211,7 @@ function ns.DrawGear()
 				projected[stat[2]] = projected[stat[2]] + (mine[stat[2]] or 0) - (theirs[stat[2]] or 0)
 			end
 		else
+			target.questName = nil
 			Fill(target, nil, Skin.Colorize(view.chosen and L.GEAR_NONE or "", "muted"))
 		end
 	end
@@ -190,6 +222,8 @@ function ns.DrawGear()
 		view.quests.stats[index]:SetText(L.GEAR_STAT:format(label, projected[stat[2]])
 			.. (change > 0 and Skin.Colorize("  +" .. change, "good") or ""))
 	end
+	-- (the words are told: the columns of the characteristics chosen again)
+	if view.width then view:Resize(view.width, view.height) end
 end
 
 -- Built once, in the window's right part and left list's place.
@@ -219,10 +253,16 @@ function ns.GearView(parent, width)
 	view.pick:SetPoint("TOPLEFT", view.quests, "TOPLEFT", 0, -40)
 	view.pick:SetWidth(half)
 	view.pick:SetJustifyH("LEFT")
-	function view:Resize(newWidth)
+	-- (taller: the slots take the room, up to a roomy row)
+	function view:Resize(newWidth, height)
+		self.width, self.height = newWidth, height
 		local part = math.floor((newWidth - SIDE_GAP) / 2)
-		self.worn:Resize(part)
-		self.quests:Resize(part)
+		-- (the characteristics' lines as tall as their words; three of them at most, then the note)
+		local line = math.max(16, math.floor(U.Measure(self.worn.stats[1], "GetStringHeight", 12) + 4))
+		self.worn.line, self.quests.line = line, line
+		local row = height and Skin.Within(math.floor((height - 36 - TITLE - 8 - 3 * line - math.max(NOTE, U.Measure(self.note, "GetStringHeight", 12) + 6)) / #COLUMNS[1]), math.max(ROW_LEAST, 2 * (line - 4) + 10), ROW_MOST) or ROW
+		self.worn:Resize(part, row)
+		self.quests:Resize(part, row)
 		self.pick:SetWidth(part)
 	end
 	local rule = Skin.Rule(view, true, 0.2)
