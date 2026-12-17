@@ -832,7 +832,7 @@ local function Row()
 		ns.ShowTip(self, { self.row.featured and L.TRACKER_UNFEATURE or L.TRACKER_FEATURE }, "ANCHOR_LEFT")
 	end)
 	row.atlas:SetScript("OnLeave", function(self)
-		GameTooltip:Hide()
+		Skin.HideTip(self)
 		if not self.row:IsMouseOver() then self:Hide() end
 	end)
 	row.handle.padIgnored = true -- (dragged: a mouse's)
@@ -853,7 +853,7 @@ local function Row()
 	row:SetScript("OnLeave", function(self)
 		if not (self.handle:IsMouseOver() or dragging) then self.handle:SetAlpha(0) end
 		if not self.atlas:IsMouseOver() then self.atlas:Hide() end
-		GameTooltip:Hide()
+		Skin.HideTip(self, true)
 	end)
 	row:SetScript("OnClick", function(self, button)
 		if self.onClick then return self.onClick(self, button) end

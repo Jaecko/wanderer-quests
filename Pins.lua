@@ -78,7 +78,7 @@ function Pin:OnMouseEnter()
 end
 
 function Pin:OnMouseLeave()
-	GameTooltip:Hide()
+	W.Skin.HideTip(self)
 end
 
 -- A click on a pin (whichever way the map engine passes it on: once). The right button goes on to the map.

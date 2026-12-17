@@ -67,14 +67,11 @@ local function Slot(parent)
 	slot.mark:SetAllPoints()
 	slot.mark:SetColorTexture(Skin.RGB("good", Skin.CHOSEN))
 	slot.mark:Hide()
-	Skin.ItemTooltip(slot, function(self) return self.link end, "ANCHOR_RIGHT")
 	-- (the quest that gives it, in whole under the item: its line may be cut by a narrow window)
 	slot:HookScript("OnEnter", function(self)
-		if self.questName and GameTooltip:IsOwned(self) then
-			GameTooltip:AddLine(self.questName, 1, 1, 1)
-			GameTooltip:Show()
-		end
+		Skin.ShowGameTip(self, self.link, "ANCHOR_RIGHT", function(owner) return owner.questName end)
 	end)
+	slot:HookScript("OnLeave", function(self) Skin.HideTip(self) end)
 	-- (a modified click first, the game's way; else what the sheet does with it)
 	slot:SetScript("OnClick", function(self)
 		if ItemClick(self.link) then return end

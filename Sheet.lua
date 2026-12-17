@@ -225,7 +225,7 @@ local function Row()
 		end)
 		row:HookScript("OnLeave", function(self)
 			self:Hover()
-			if not self.item then GameTooltip:Hide() end
+			if not self.item then W.Skin.HideTip(self) end
 		end)
 		row.more:HookScript("OnLeave", function() row:Hover() end)
 		W.Skin.ItemTooltip(row, function(self) return self.item end)
