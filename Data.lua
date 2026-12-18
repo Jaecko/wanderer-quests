@@ -540,7 +540,7 @@ function ns.LearnAllLog()
 	end
 end
 
--- The quests of your log done in a dungeon or raid: { area -> { quest ids } } (for Wanderer Guild's sharing).
+-- The quests of your log done in a dungeon or raid: { area -> { quest ids } } (for Wanderer Guilds's sharing).
 function ns.DungeonQuests()
 	local out = {}
 	local log = C_QuestLog
