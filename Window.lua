@@ -1167,6 +1167,8 @@ function ns.Init()
 	_G.WandererQuests = { Reveal = function(id) if Live() then ns.Reveal(id) end end,
 		-- (a quest the old world did not have, the sign wanted; its sign after a title, "" for the others; its words)
 		IsForever = function(id) return Live() and ns.IsForever(id) end,
+		-- (the dungeon quests of your log, by the dungeon's area: Wanderer Guild shares them with your guild)
+		DungeonQuests = function() return Live() and ns.DungeonQuests() or {} end,
 		ForeverMark = function(id, size) return Live() and ns.ForeverMark(id, size) or "" end,
 		FOREVER_WORDS = L.FOREVER_WORDS,
 		-- (Wanderer Maps' atlas: the dungeon doors { name, map, x, y, raid } and the givers on a map { name, x, y, quests })

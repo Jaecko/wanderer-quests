@@ -540,6 +540,23 @@ function ns.LearnAllLog()
 	end
 end
 
+-- The quests of your log done in a dungeon or raid: { area -> { quest ids } } (for Wanderer Guild's sharing).
+function ns.DungeonQuests()
+	local out = {}
+	local log = C_QuestLog
+	if not (ns.DUNGEONS and log and log.GetNumQuestLogEntries and log.GetInfo) then return out end
+	for index = 1, Clean(Safe(log.GetNumQuestLogEntries)) or 0 do
+		local info = Safe(log.GetInfo, index)
+		local id = type(info) == "table" and not Clean(info.isHeader) and Clean(info.questID)
+		local quest = id and ns.Quest(id)
+		if quest and quest.zone and ns.DUNGEONS[quest.zone] then
+			out[quest.zone] = out[quest.zone] or {}
+			table.insert(out[quest.zone], id)
+		end
+	end
+	return out
+end
+
 -- Heard once Wanderer Quests is set up (ns.Init), never at loading.
 function ns.InitLearn()
 	local learner = CreateFrame("Frame")
