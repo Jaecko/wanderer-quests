@@ -870,7 +870,7 @@ end
 
 -- What must be done before: all of them, or one when they are the choices of a group.
 local function Open(quest)
-	local list = quest.before
+	local list = quest.before or EMPTY
 	if not list[1] then return true end
 	for _, id in ipairs(list) do
 		if quest.any and Done(id) then return true end

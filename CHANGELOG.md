@@ -1,3 +1,8 @@
+# Wanderer Quests 1.2.63
+
+### Fixed
+- A quest known by its number only (no data) could give an error when a character spoke to you.
+
 # Wanderer Quests 1.2.60
 
 ### New
