@@ -221,7 +221,7 @@ end
 local GIVERS = { { "u", "UNITS", "units", "Npc" }, { "o", "OBJECTS", "objects", "Object" } }
 local ENDERS = { { "eu", "UNITS", "units", "Npc" }, { "eo", "OBJECTS", "objects", "Object" } }
 local function Who(quest, kinds, items)
-	local row = quest.row
+	local row = quest.row or EMPTY -- (a quest known by its number only: no data)
 	local first
 	for _, kind in ipairs(kinds) do
 		local all = ns[kind[2]]
@@ -253,7 +253,7 @@ function ns.Ender(quest) return Who(quest, ENDERS, false) end
 -- What it asks: { { kind ("Item", "Npc", "Object"), id, count, name (an item's: the game's, nil until it
 -- knows it) } }.
 function ns.Asks(quest)
-	local row, list = quest.row, {}
+	local row, list = quest.row or EMPTY, {}
 	local items, kills = row.r or EMPTY, row.k or EMPTY
 	for index = 1, #items, 2 do
 		local id = items[index]
