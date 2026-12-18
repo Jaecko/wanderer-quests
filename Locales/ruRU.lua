@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: Русский.
 ns.LOCALES.ruRU = {
-		NEEDS_WANDERER = "Quests нужен более новый Wanderer (1.4.49 или новее): обновите его.",
+		NEEDS_WANDERER = "Quests нужен более новый Wanderer (1.4.203 или новее): обновите его.",
 		PICK = "Выберите подземелье слева.",
 		NONE = "Ни одно задание этого подземелья вам не подходит.",
 		STATUS_DONE = "Выполнено",

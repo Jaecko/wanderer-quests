@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: 繁體中文.
 ns.LOCALES.zhTW = {
-		NEEDS_WANDERER = "Quests 需要更新版本的 Wanderer（1.4.49 或更高）：請更新。",
+		NEEDS_WANDERER = "Quests 需要更新版本的 Wanderer（1.4.203 或更高）：請更新。",
 		PICK = "請在左側選擇一個地城。",
 		NONE = "此地城沒有適合你的任務。",
 		STATUS_DONE = "已完成",

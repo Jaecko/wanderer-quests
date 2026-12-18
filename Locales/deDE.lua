@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: Deutsch.
 ns.LOCALES.deDE = {
-		NEEDS_WANDERER = "Quests braucht ein neueres Wanderer (1.4.49 oder später): aktualisiere es.",
+		NEEDS_WANDERER = "Quests braucht ein neueres Wanderer (1.4.203 oder später): aktualisiere es.",
 		PICK = "Wähle links einen Dungeon.",
 		NONE = "Keine Quest dieses Dungeons ist für dich.",
 		STATUS_DONE = "Erledigt",

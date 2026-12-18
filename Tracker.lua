@@ -961,9 +961,7 @@ local function FailedWords() return (rawget(Skin, "ScreenColorize") or Skin.Colo
 -- The time a timed quest has left, as a clock ("4:05", "1:02:00"), red in its last minute.
 local function Clock(row)
 	local left = math.max(0, math.floor(row.timer.left - (GetTime() - row.timer.at)))
-	local clock = left >= 3600 and ("%d:%02d:%02d"):format(math.floor(left / 3600), math.floor(left % 3600 / 60), left % 60)
-		or ("%d:%02d"):format(math.floor(left / 60), left % 60)
-	return (rawget(Skin, "ScreenColorize") or Skin.Colorize)(clock, left < 60 and "bad" or "text")
+	return (rawget(Skin, "ScreenColorize") or Skin.Colorize)(U.Clock(left), left < 60 and "bad" or "text")
 end
 
 -- A timed quest's words: the line under its title, or its count on one line (compact).
@@ -1652,16 +1650,15 @@ end
 
 -- Start ----------------------------------------------------------------------------------------------------------------
 
-local pending = false
+local refreshSoon
 function ns.RefreshTracker()
-	if not root or pending then return end
-	pending = true
-	C_Timer.After(0.05, function()
-		pending = false
+	if not root then return end
+	refreshSoon = refreshSoon or U.Debounce(0.05, function()
 		GameList()
 		Draw()
 		if Skin.RefreshHover then Skin.RefreshHover(root) end
 	end)
+	refreshSoon()
 end
 Refresh =ns.RefreshTracker
 ns.DrawTracker = function() GameList() Draw() end -- (tests: at once)

@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: Español.
 ns.LOCALES.esES = {
-		NEEDS_WANDERER = "Quests necesita un Wanderer más reciente (1.4.49 o posterior): actualízalo.",
+		NEEDS_WANDERER = "Quests necesita un Wanderer más reciente (1.4.203 o posterior): actualízalo.",
 		PICK = "Elige una mazmorra a la izquierda.",
 		NONE = "Ninguna misión de esta mazmorra es para ti.",
 		STATUS_DONE = "Hecha",
