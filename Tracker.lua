@@ -408,6 +408,11 @@ local function GiveGameFocus()
 		end
 		return
 	end
+	-- (a pin of the game's map followed by you: yours, never taken over; this quest is counted as given)
+	if super.IsSuperTrackingUserWaypoint and Clean(Safe(super.IsSuperTrackingUserWaypoint)) then
+		mine.gaveGame = id
+		return
+	end
 	local now = Clean(Safe(super.GetSuperTrackedQuestID)) or 0
 	if id then
 		if now ~= id then Safe(super.SetSuperTrackedQuestID, id) end
@@ -415,7 +420,9 @@ local function GiveGameFocus()
 		-- (let go here: the game's focus let go too, when it was still ours)
 		Safe(super.SetSuperTrackedQuestID, 0)
 	end
-	mine.gaveGame = id
+	-- (counted as given only when the game took it: refused, it is asked again at the next change)
+	local taken = Clean(Safe(super.GetSuperTrackedQuestID)) or 0
+	if taken == (id or 0) or not id then mine.gaveGame = id end
 end
 
 -- The game's focus changed by you on its map: that quest in front (followed), or none.
