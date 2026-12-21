@@ -384,9 +384,38 @@ end
 
 local Refresh, Scroll
 
--- The quest in front is Wanderer's own (Store().featured): the game's own focus (C_SuperTrack, its map's arrow) is never
--- written from here. Its map rebuilds its quest marks at every change of the focus, under the name of whoever wrote
--- it, and the game refuses that ("action blocked", SetPassThroughButtons). The arrow in the world is Wanderer Maps'.
+-- The quest in front is Wanderer's own (Store().featured), given to the game's own focus too (C_SuperTrack: its
+-- minimap and its arrow follow), out of a fight and with the game's map closed only. That map rebuilds its quest marks
+-- at a change of the focus while it is shown (its data providers listen from OnShow), under the name of whoever wrote
+-- it, and the game refuses that ("action blocked", SetPassThroughButtons): a fight waits for its end, the open map for
+-- its closing.
+-- (Store().gaveGame: the quest last given, kept with the character: a reload or a new session does not give it again
+-- when the game has let it go meanwhile)
+local mapHooked -- (the game map whose closing gives it)
+local function GiveGameFocus()
+	local super = _G.C_SuperTrack
+	if not (super and super.SetSuperTrackedQuestID and super.GetSuperTrackedQuestID) then return end
+	local mine = Store()
+	local id, gaveGame = mine.featured, mine.gaveGame
+	if id == gaveGame then return end
+	if InCombatLockdown() then return U.AfterFight("questsGameFocus", GiveGameFocus) end
+	local map = _G.WorldMapFrame
+	if map and map.IsShown and map:IsShown() then
+		if mapHooked ~= map and map.HookScript then
+			mapHooked = map
+			map:HookScript("OnHide", function() GiveGameFocus() end)
+		end
+		return
+	end
+	local now = Clean(Safe(super.GetSuperTrackedQuestID)) or 0
+	if id then
+		if now ~= id then Safe(super.SetSuperTrackedQuestID, id) end
+	elseif gaveGame and now == gaveGame then
+		-- (let go here: the game's focus let go too, when it was still ours)
+		Safe(super.SetSuperTrackedQuestID, 0)
+	end
+	mine.gaveGame = id
+end
 
 -- The game's focus changed by you on its map: that quest in front (followed), or none.
 local function FocusChosen()
@@ -1652,6 +1681,7 @@ end
 
 local refreshSoon
 function ns.RefreshTracker()
+	GiveGameFocus()
 	if not root then return end
 	refreshSoon = refreshSoon or U.Debounce(0.2, function()
 		GameList()
