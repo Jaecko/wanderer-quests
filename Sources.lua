@@ -60,6 +60,7 @@ local function OnTooltip(tooltip, id)
 	if not (id and Asked()[id]) then return false end
 	local lines = ns.SourceLines(id)
 	if not lines[1] then return false end
+	if U.TooltipBlock then U.TooltipBlock(tooltip) end
 	for _, line in ipairs(lines) do tooltip:AddLine(line, 1, 1, 1) end
 	local owner = tooltip.GetOwner and tooltip:GetOwner()
 	if type(owner) == "table" and owner.questsSources then tooltip:AddLine(W.Skin.Colorize(L.SOURCE_CLICK, "blue"), 1, 1, 1) end
