@@ -1653,7 +1653,7 @@ end
 local refreshSoon
 function ns.RefreshTracker()
 	if not root then return end
-	refreshSoon = refreshSoon or U.Debounce(0.05, function()
+	refreshSoon = refreshSoon or U.Debounce(0.2, function()
 		GameList()
 		Draw()
 		if Skin.RefreshHover then Skin.RefreshHover(root) end
