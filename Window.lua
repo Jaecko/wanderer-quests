@@ -1209,6 +1209,22 @@ function ns.Init()
 		IsForever = function(id) return Live() and ns.IsForever(id) end,
 		-- (the dungeon quests of your log, by the dungeon's area: Wanderer Guilds shares them with your guild)
 		DungeonQuests = function() return Live() and ns.DungeonQuests() or {} end,
+		-- (Wanderer Adventures: a dungeon's own quests for you, by its area, the lowest first: { id, name, level, finished, words (where you
+		-- stand), chip, tone (the chip's, nil: none), Sign(texture) })
+		PlaceQuests = function(area)
+			local out = {}
+			if not (Live() and type(area) == "number" and ns.HasData()) then return out end
+			ns.ReadYou()
+			for _, node in ipairs(ns.Tree(area, "dungeons")) do
+				if node.dungeon then
+					local quest, status = node.quest, node.status
+					local chip, tone = ns.StatusChip(quest, status)
+					out[#out + 1] = { id = quest.id, name = ns.QuestName(quest), level = quest.questLevel, finished = status == "done" or status == "passed" or status == "closed",
+						words = ns.StatusText(quest, status), chip = chip, tone = tone, Sign = function(texture) ns.SetSign(texture, quest, status) end }
+				end
+			end
+			return out
+		end,
 		ForeverMark = function(id, size) return Live() and ns.ForeverMark(id, size) or "" end,
 		FOREVER_WORDS = L.FOREVER_WORDS,
 		-- (Wanderer Maps' atlas: the dungeon doors { name, map, x, y, raid } and the givers on a map { name, x, y, quests })
