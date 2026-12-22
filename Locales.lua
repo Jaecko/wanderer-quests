@@ -5,9 +5,7 @@ local _, ns = ...
 
 local LOCALES = {
 	enUS = {
-		NEEDS_WANDERER = "Quests needs a newer Wanderer (1.4.240 or later): update it.",
-		PICK = "Choose a dungeon on the left.",
-		NONE = "No quest of this dungeon is for you.",
+		NEEDS_WANDERER = "Quests needs a newer Wanderer (1.4.241 or later): update it.",
 		STATUS_DONE = "Done",
 		STATUS_ACTIVE = "In your log",
 		STATUS_AVAILABLE = "To take",
@@ -25,11 +23,7 @@ local LOCALES = {
 		OPEN_DESC = "Every quest of your class, of the dungeons and of the zones, the quests that open them, where you stand with each, who gives them and where. Also /wquests.",
 		RAID = "Raid",
 		TAB_ZONES = "Zones",
-		PICK_ZONE = "Choose a zone on the left.",
-		NONE_ZONE = "No quest of this zone is for you.",
 		LEVEL_RANGE = "Levels %d to %d",
-		PICK_CLASS = "Choose levels on the left.",
-		NONE_CLASS = "No quest of your class at these levels.",
 		STATUS_PASSED = "Passed",
 		SHEET = "Quest",
 		OBJECTIVE = "What to do",
@@ -212,8 +206,8 @@ local LOCALES = {
 		SOURCE_SOLD = "Sold by",
 		SOURCE_HELD = "Found in",
 		SOURCE_CLICK = "Click: the way there",
-		SOURCE_NEAREST = "Go to %s, the nearest",
-		SOURCE_BESTIARY = "%s in the bestiary",
+		SOURCE_NEAREST = "Nearest: %s",
+		SOURCE_BESTIARY = "Bestiary: %s",
 		SOURCE_GO = "%s %s  ·  %s",
 		ROW_TIP_PAD = "Bottom button: go there. Top button: more choices (the route, a map link).",
 		ROW_TIP_PLAIN_PAD = "Bottom button: pin it on the map.",
@@ -241,6 +235,10 @@ local LOCALES = {
 		TRACKER_HERE = "The zone you are in alone",
 		TRACKER_HERE_DESC = "The quests of elsewhere hold on one line, Elsewhere, unfolded with a click.",
 		TRACKER_ELSEWHERE = "Elsewhere",
+		ENABLE = "Wanderer's quests",
+		ENABLE_DESC = "The quests' window and sheets, your list on the screen, the givers on the map, where the items they ask for come from. Off, the game's own list comes back and nothing else shows.",
+		NO_PLACE = "No quest here for your character.",
+		LOADING_REWARDS = "Reading the rewards",
 	},
 }
 -- The client's language comes in its own file, loaded after this one (Locales/<code>.lua).

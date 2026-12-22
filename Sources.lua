@@ -18,29 +18,23 @@ local asked
 local function Asked()
 	if asked then return asked end
 	asked = {}
-	local log = C_QuestLog
-	if not (ns.HasData() and log and log.GetNumQuestLogEntries and log.GetInfo) then return asked end
-	for at = 1, U.Clean(U.Safe(log.GetNumQuestLogEntries)) or 0 do
-		local info = U.Safe(log.GetInfo, at)
-		local id = type(info) == "table" and not U.Clean(info.isHeader) and U.Clean(info.questID)
-		if id and not U.Clean(U.Safe(log.IsComplete, id)) then
-			local quest = ns.Quest(id)
-			if quest and quest.row then
-				for _, ask in ipairs(ns.Asks(quest)) do
-					if ask.kind == "Item" and not asked[ask.id] then asked[ask.id] = quest end
-				end
+	if not ns.HasData() then return asked end
+	U.EachLogQuest(function(id)
+		local quest = not U.Clean(U.Safe(C_QuestLog.IsComplete, id)) and ns.Quest(id)
+		if quest and quest.row then
+			for _, ask in ipairs(ns.Asks(quest)) do
+				if ask.kind == "Item" and not asked[ask.id] then asked[ask.id] = quest end
 			end
 		end
-	end
+	end)
 	return asked
 end
-
 
 -- One line of a source: how it comes ("Dropped by"), its name, its zone.
 local function SourceLine(how, who)
 	local where = who.zone and ns.AreaName(who.zone)
 	return W.Skin.Colorize(L[HOW[how]], "label") .. "  " .. W.Skin.Colorize(who.name, "text")
-		.. (where and W.Skin.Colorize("  \194\183  " .. where, "muted") or "")
+		.. (where and U.SEPARATOR .. W.Skin.Colorize(where, "muted") or "")
 end
 
 -- The nearest of each way it comes, at most three lines.
@@ -57,10 +51,10 @@ end
 
 -- (under an item's tooltip: where it comes from, while a quest asks for it; the hint on our own lines)
 local function OnTooltip(tooltip, id)
-	if not (id and Asked()[id]) then return false end
+	if not (id and ns.Settings() and Asked()[id]) then return false end
 	local lines = ns.SourceLines(id)
 	if not lines[1] then return false end
-	if U.TooltipBlock then U.TooltipBlock(tooltip) end
+	U.TooltipBlock(tooltip)
 	for _, line in ipairs(lines) do tooltip:AddLine(line, 1, 1, 1) end
 	local owner = tooltip.GetOwner and tooltip:GetOwner()
 	if type(owner) == "table" and owner.questsSources then tooltip:AddLine(W.Skin.Colorize(L.SOURCE_CLICK, "blue"), 1, 1, 1) end
@@ -80,17 +74,15 @@ function ns.SourceCard(item, anchor)
 		if ns.Maps() then rows[#rows + 1] = { text = L.ACTION_ROUTE_MENU, glyph = "plus", onClick = function() ns.SayToRoute(first.who, info) end } end
 	end
 	-- (the nearest creature that drops it: its card in the bestiary)
-	local bestiary = _G.WandererBestiary
-	if type(bestiary) == "table" and bestiary.Show then
-		for _, source in ipairs(sources) do
-			if source.how == "drop" and bestiary.Known(source.who.id) then
-				-- (beside the sheet only while it is seen: gone unseen with its window, the card would be unseen too)
-				rows[#rows + 1] = { text = L.SOURCE_BESTIARY:format(source.who.name), glyph = "grid", onClick = function()
-					local sheet = ns.SheetShown() and ns.SheetFrame()
-					bestiary.Show(source.who.id, sheet and sheet:IsVisible() and sheet or nil)
-				end }
-				break
-			end
+	for _, source in ipairs(sources) do
+		local bestiary = source.how == "drop" and ns.Bestiary(source.who)
+		if bestiary then
+			-- (beside the sheet only while it is seen: gone unseen with its window, the card would be unseen too)
+			rows[#rows + 1] = { text = L.SOURCE_BESTIARY:format(source.who.name), glyph = "grid", onClick = function()
+				local sheet = ns.SheetShown() and ns.SheetFrame()
+				bestiary.Show(source.who.id, sheet and sheet:IsVisible() and sheet or nil)
+			end }
+			break
 		end
 	end
 	-- (the farther ones past the few shown: how many, said at the foot)
@@ -120,5 +112,5 @@ function ns.InitSources()
 		asked = nil
 		ns.ForgetUses()
 	end)
-	if U.OnItemTooltip then U.OnItemTooltip(OnTooltip) end
+	U.OnItemTooltip(OnTooltip)
 end

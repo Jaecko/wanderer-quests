@@ -20,12 +20,13 @@ local W = Wanderer
 local U = W and W.Util
 local Skin = W and W.Skin
 -- (the family's gold: its accents)
-local GOLD = Skin and (rawget(Skin, "SCREEN_COLORS") or Skin.COLORS).gold
+-- (read at loading: an older Wanderer, that leaves this list asleep, may not have them)
+local SCREEN = rawget(Skin, "SCREEN_COLORS") or Skin.COLORS
+local GOLD = SCREEN.gold
 local Safe, Clean = U.Safe, U.Clean
 local ItemClick = ns.ItemClick
-local function LinkOf(item) local _, link = U.ItemInfo(item) return link end
 
-local WIDTH = 250
+local WIDTH = 250 -- (wider with a larger text: ListWidth)
 local INDENT = 14 -- objectives under the title
 local GAP = 6 -- between two quests
 local ITEM = 22 -- a quest item's button
@@ -34,11 +35,12 @@ local REST = 0.7 -- the list at rest (calm)
 local IN_FIGHT = 0.7 -- the others during a fight (their opacity on the screen, never below the rest's)
 local FADE_IN, FADE_OUT = 0.2, 0.6
 local FALLBACK = { "TOPRIGHT", "TOPRIGHT", -70, -250 }
-local TITLE_ROLE = (rawget(Skin, "SCREEN_COLORS") or Skin.COLORS).title
--- (the kit's roles for this list: still to do as bright as the titles, done a quiet green; an older core: its own)
-local OBJECTIVE_ROLE = rawget((rawget(Skin, "SCREEN_COLORS") or Skin.COLORS), "objective") or (rawget(Skin, "SCREEN_COLORS") or Skin.COLORS).title
-local DONE_ROLE = rawget((rawget(Skin, "SCREEN_COLORS") or Skin.COLORS), "done") or { 0.45, 0.74, 0.5 }
-local COUNT_ROOM = 40 -- the count's room at the right of a row
+-- (the kit's roles for this list: still to do as bright as the titles, done a quiet green)
+local TITLE_ROLE, OBJECTIVE_ROLE, DONE_ROLE = SCREEN.title, SCREEN.objective, SCREEN.done
+local COUNT_ROOM = 40 -- the count's room at the right of a row, at least
+local PIN_ROOM = 16 -- a title's: its pin, on hover
+local MARK = 12 -- the objectives' marks: one column, done or not
+local LIST_ROOM = 60 -- kept under the quest in front for the others: a zone, a quest on one line, "n more"
 
 local root, heading, featuredFrame, listFrame, ground, insertLine
 local rows = {} -- the rows drawn, in order
@@ -54,8 +56,6 @@ local tween = U and U.Tween(1)
 local settled = false -- the game's list read and put away only once the world is shown (its place set by then)
 
 -- Settings and what is kept --------------------------------------------------------------------------------------
-
-local function Settings() return W.Settings and W.Settings("quests") or nil end
 
 -- Wanderer Maps there, its atlas on: a click on a title shows the quest there, the pin on hover puts it in front.
 -- (a Maps that says whether its atlas is on is asked; an older one is taken at its word)
@@ -73,18 +73,18 @@ function ns.InFront()
 end
 
 function ns.TrackerOn()
-	local settings = Settings()
+	local settings = ns.Settings()
 	return settings ~= nil and settings.tracker ~= false
 end
 local On = ns.TrackerOn
 
-local function Setting(key) local settings = Settings() return settings and settings[key] end
+local function Setting(key) local settings = ns.Settings() return settings and settings[key] end
 
 -- A setting changed from the list itself (its heading's menu): in every profile of this character, as the
 -- settings page writes it.
 local function ChangeSetting(key, value)
 	W.ChangeEverywhere(function()
-		local settings = Settings()
+		local settings = ns.Settings()
 		if settings then settings[key] = value end
 	end)
 end
@@ -94,7 +94,7 @@ function ns.TrackerStore()
 	WandererQuestsDB = type(WandererQuestsDB) == "table" and WandererQuestsDB or {}
 	local all = type(WandererQuestsDB.tracker) == "table" and WandererQuestsDB.tracker or {}
 	WandererQuestsDB.tracker = all
-	local key = W.CharacterKey and W.CharacterKey() or "?"
+	local key = W.CharacterKey()
 	local mine = type(all[key]) == "table" and all[key] or {}
 	all[key] = mine
 	for _, part in ipairs({ "order", "folded", "new" }) do
@@ -110,7 +110,6 @@ local function Log() return C_QuestLog end
 
 -- (what is written into the game's watch list waits for the game's maps to close: they would rebuild their quest marks
 -- under our name; meanwhile the list shows what was asked)
-local WhenClosed = U.WhenMapClosed or function(_, fn) fn() return true end
 local watchAsked = {}
 local function Watched(id)
 	local log = Log()
@@ -141,9 +140,9 @@ function ns.WatchQuest(id)
 		return false
 	end
 	-- (a game's map open: followed here at once, in the game's list once it is closed)
-	if U.MapShown and U.MapShown() then
+	if U.MapShown() then
 		watchAsked[id] = true
-		WhenClosed("watch" .. id, Add)
+		U.WhenMapClosed("watch" .. id, Add)
 		return true
 	end
 	return Add()
@@ -179,7 +178,7 @@ end
 
 -- A quest as Wanderer Quests' own data knows it (nil when it does not).
 local function DataOf(id)
-	if not (ns.HasData and ns.HasData()) then return nil end
+	if not ns.HasData() then return nil end
 	local ok, quest = pcall(ns.Quest, id)
 	return ok and type(quest) == "table" and quest or nil
 end
@@ -368,7 +367,6 @@ local Refresh, Scroll
 -- (2026-12-21) for the game's arrow to follow the quest; a fight waits for its end, the open map for its closing.
 -- (Store().gaveGame: the quest last given, kept with the character: a reload or a new session does not give it again
 -- when the game has let it go meanwhile)
-local mapHooked -- (the game map whose closing gives it)
 local function GiveGameFocus()
 	local super = _G.C_SuperTrack
 	if not (super and super.SetSuperTrackedQuestID and super.GetSuperTrackedQuestID) then return end
@@ -377,14 +375,7 @@ local function GiveGameFocus()
 	local id, gaveGame = ns.InFront(), mine.gaveGame
 	if id == gaveGame then return end
 	if InCombatLockdown() then return U.AfterFight("questsGameFocus", GiveGameFocus) end
-	local map = _G.WorldMapFrame
-	if map and map.IsShown and map:IsShown() then
-		if mapHooked ~= map and map.HookScript then
-			mapHooked = map
-			map:HookScript("OnHide", function() GiveGameFocus() end)
-		end
-		return
-	end
+	if U.MapShown() then return U.WhenMapClosed("questsGameFocus", GiveGameFocus) end
 	-- (a pin of the game's map followed by you: yours, never taken over; this quest is counted as given)
 	if super.IsSuperTrackingUserWaypoint and Clean(Safe(super.IsSuperTrackingUserWaypoint)) then
 		mine.gaveGame = id
@@ -574,7 +565,7 @@ function ns.Unfollow(id)
 	local log = Log()
 	if log and log.RemoveQuestWatch then
 		watchAsked[id] = false
-		WhenClosed("watch" .. id, function()
+		U.WhenMapClosed("watch" .. id, function()
 			watchAsked[id] = nil
 			Safe(log.RemoveQuestWatch, id)
 			Refresh()
@@ -621,47 +612,18 @@ local function GoHandIn(who, quest)
 	return ns.Follow(who, { kind = "handin", quest = quest.id, label = quest.title })
 end
 
-local WithSelected = U.WithSelectedQuest
-
--- The items that go with a quest abandoned (the game's own question names them): their names, or nil.
-local function AbandonItems(log)
-	local list = log.GetAbandonQuestItems and Safe(log.GetAbandonQuestItems)
-	if type(list) ~= "table" then return nil end
-	local names = {}
-	for _, item in ipairs(list) do
-		item = Clean(item)
-		if item then names[#names + 1] = (ns.ItemLabel(item)) end
-	end
-	return names[1] and table.concat(names, ", ") or nil
-end
-
 local function Abandon(quest)
-	local lost
-	WithSelected(quest.id, function(log)
-		Safe(log.SetAbandonQuest)
-		lost = AbandonItems(log)
-	end)
+	-- (the items that go with it, as the game's own question names them)
+	local lost = U.AbandonItems(quest.id)
 	local question = L.TRACKER_ABANDON_ASK:format(quest.title)
 	if lost then question = question .. "\n" .. L.ABANDON_ITEMS:format(lost) end
 	Skin.Ask(question, function()
-		local ok = WithSelected(quest.id, function(log)
-			return pcall(function()
-				log.SetAbandonQuest()
-				log.AbandonQuest()
-			end)
-		end)
-		if not ok then W.Print(L.QUEST_REFUSED) end
+		if not U.AbandonQuest(quest.id) then W.Print(L.QUEST_REFUSED) end
 	end)
 end
 
 local function Share(quest)
-	local ok = QuestLogPushQuest and WithSelected(quest.id, function() return pcall(QuestLogPushQuest) end)
-	if not ok then W.Print(L.QUEST_REFUSED) end
-end
-
-local function Shareable(id)
-	local log = Log()
-	return IsInGroup and Clean(Safe(IsInGroup)) and log and log.IsPushableQuest and Clean(Safe(log.IsPushableQuest, id)) and true or false
+	if not U.ShareQuest(quest.id) then W.Print(L.QUEST_REFUSED) end
 end
 
 -- A quest's actions, one set wherever a quest is offered (this list's right click, the Quests window's list, Wanderer
@@ -679,11 +641,11 @@ function ns.QuestActions(quest, where)
 	if watched and On() then
 		Add(Store().featured == quest.id and L.TRACKER_UNFEATURE or L.TRACKER_FEATURE, "star", function() ns.Feature(quest.id) end, true)
 	end
-	if where ~= "window" and ns.Reveal and known then Add(L.TRACKER_SHEET, "chevron", function() ns.Reveal(quest.id) end) end
+	if where ~= "window" and known then Add(L.TRACKER_SHEET, "chevron", function() ns.Reveal(quest.id) end) end
 	-- (the game's own details of the quest, as its list's menu offers them, in its words; the mouse's only: the game's
 	-- map opened from addon code blocks the game's own actions under the pad)
 	local open = _G.QuestUtil and _G.QuestUtil.OpenQuestDetails or _G.QuestMapFrame_OpenToQuestDetails
-	if inLog and open and type(_G.OBJECTIVES_VIEW_IN_QUESTLOG) == "string" and not (U.UsingPad and U.UsingPad()) then
+	if inLog and open and type(_G.OBJECTIVES_VIEW_IN_QUESTLOG) == "string" and not U.UsingPad() then
 		Add(_G.OBJECTIVES_VIEW_IN_QUESTLOG, "chevron", function() Safe(open, quest.id) end)
 	end
 	-- (Wanderer Maps: the quest on its map in the atlas)
@@ -694,7 +656,7 @@ function ns.QuestActions(quest, where)
 	if who then Add(L.TRACKER_GO:format(who.name or "?"), "chevron", function() GoHandIn(who, quest) end) end
 	-- (a link in the chat; with a controller, who hears it is asked)
 	Add(L.TRACKER_LINK, "chevron", function() ns.LinkQuest(quest) end)
-	if inLog and Shareable(quest.id) then Add(L.TRACKER_SHARE, "plus", function() Share(quest) end) end
+	if inLog and U.CanShareQuest(quest.id) then Add(L.TRACKER_SHARE, "plus", function() Share(quest) end) end
 	if inLog then
 		if watched then
 			Add(L.TRACKER_UNFOLLOW, "minus", function() ns.Unfollow(quest.id) end)
@@ -749,8 +711,8 @@ local function HeadingMenu(owner)
 			Refresh()
 		end)
 		menu:CreateDivider()
-		if W.PlaceMode then menu:CreateButton(L.TRACKER_PLACE, function() W.PlaceMode() end) end
-		if W.OpenOptions then menu:CreateButton(L.TRACKER_SETTINGS, function() W.OpenOptions("ext:quests") end) end
+		menu:CreateButton(L.TRACKER_PLACE, function() W.PlaceMode() end)
+		menu:CreateButton(L.TRACKER_SETTINGS, function() W.OpenOptions("ext:quests") end)
 	end)
 end
 
@@ -758,7 +720,7 @@ end
 
 local function Hint(lines)
 	-- (a controller: its own buttons; no Shift and no handle to drag, the menu holds both)
-	if U.UsingPad and U.UsingPad() then
+	if U.UsingPad() then
 		lines[#lines + 1] = ns.TipLine(ns.OnAtlas() and L.TRACKER_HINT_ATLAS_PAD or L.TRACKER_HINT_CLICK_PAD, "blue")
 		lines[#lines + 1] = ns.TipLine(L.TRACKER_HINT_RIGHT_PAD, "blue")
 		return
@@ -773,6 +735,7 @@ local function QuestTip(row)
 	local quest = row.quest
 	if not quest then return end
 	local lines = { { quest.title, GOLD[1], GOLD[2], GOLD[3] } }
+	if quest.new then lines[#lines + 1] = { L.TRACKER_NEW, GOLD[1], GOLD[2], GOLD[3] } end
 	if ns.IsForever(quest.id) then lines[#lines + 1] = ns.TipLine(L.FOREVER_WORDS, "soft") end
 	if quest.header then lines[#lines + 1] = ns.TipLine(quest.level and L.TRACKER_LEVEL_IN:format(quest.level, quest.header) or quest.header, "soft") end
 	for _, objective in ipairs(quest.objectives) do
@@ -783,17 +746,27 @@ local function QuestTip(row)
 	ns.ShowTip(row, lines, "ANCHOR_LEFT")
 end
 
+-- A title's own pieces at its first line (middle: from the row's top; nil: the row's middle).
+local function Level(row, middle)
+	local at, y = middle and "TOP" or "", -(middle or 0)
+	row.count:ClearAllPoints()
+	row.count:SetPoint("RIGHT", row, at .. "RIGHT", -2, y)
+	row.handle:ClearAllPoints()
+	row.handle:SetPoint("RIGHT", row, at .. "LEFT", -1, y)
+	row.atlas:ClearAllPoints()
+	row.atlas:SetPoint("RIGHT", row, at .. "RIGHT", -1, y)
+end
+
 local function Row()
 	local row = table.remove(pool)
 	if row then return row end
 	row = CreateFrame("Button", nil, root)
 	row:SetHeight(16)
 	row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	row.text = (rawget(Skin, "ScreenText") or Skin.Text)(row, "GameFontNormal", "text")
+	row.text = Skin.ScreenText(row, "GameFontNormal", "text")
 	row.text:SetJustifyH("LEFT")
 	row.text:SetWordWrap(false)
-	row.count = (rawget(Skin, "ScreenText") or Skin.Text)(row, "GameFontHighlightSmall", "text")
-	row.count:SetPoint("RIGHT", row, "RIGHT", -2, 0)
+	row.count = Skin.ScreenText(row, "GameFontHighlightSmall", "text")
 	row.count:SetJustifyH("RIGHT")
 	row.mark = row:CreateTexture(nil, "ARTWORK")
 	row.mark:SetSize(10, 10)
@@ -801,7 +774,6 @@ local function Row()
 	row.rule = Skin.Rule(row, false, 0.22)
 	row.handle = CreateFrame("Button", nil, row)
 	row.handle:SetSize(12, 14)
-	row.handle:SetPoint("RIGHT", row, "LEFT", -1, 0)
 	row.handle.glyph = Skin.Glyph(row.handle, "move", 12)
 	row.handle.glyph:SetPoint("CENTER")
 	row.handle:SetAlpha(0)
@@ -819,7 +791,6 @@ local function Row()
 	-- in front, or takes it back.
 	row.atlas = CreateFrame("Button", nil, row)
 	row.atlas:SetSize(14, 14)
-	row.atlas:SetPoint("RIGHT", row, "RIGHT", -1, 0)
 	row.atlas:SetFrameLevel(row:GetFrameLevel() + 3)
 	row.atlas.icon = row.atlas:CreateTexture(nil, "ARTWORK")
 	row.atlas.icon:SetAllPoints()
@@ -836,16 +807,21 @@ local function Row()
 	end)
 	row.atlas:SetScript("OnLeave", function(self)
 		Skin.HideTip(self)
-		if not self.row:IsMouseOver() then self:Hide() end
+		if not self.row:IsMouseOver() then
+			self:Hide()
+			self.row.count:Show()
+		end
 	end)
 	row.handle.padIgnored = true -- (dragged: a mouse's)
 	row:SetScript("OnEnter", function(self)
 		if self.kind == "quest" then
 			if not InCombatLockdown() and not self.featured then self.handle:SetAlpha(1) end
 			-- (the pin: gold on the quest in front)
-			local c = (rawget(Skin, "SCREEN_COLORS") or Skin.COLORS)[self.featured and "gold" or "label"]
-			self.atlas.icon:SetVertexColor(c[1], c[2], c[3])
-			self.atlas:SetShown(ns.OnAtlas() and self.quest ~= nil)
+			self.atlas.icon:SetVertexColor(Skin.ScreenRGB(self.featured and "gold" or "label"))
+			-- (in the count's place)
+			local pinned = ns.OnAtlas() and self.quest ~= nil
+			self.atlas:SetShown(pinned)
+			self.count:SetShown(not pinned)
 			QuestTip(self)
 		elseif self.item then
 			return -- (an item asked: the kit's item tooltip below, where it comes from under it)
@@ -855,7 +831,10 @@ local function Row()
 	end)
 	row:SetScript("OnLeave", function(self)
 		if not (self.handle:IsMouseOver() or dragging) then self.handle:SetAlpha(0) end
-		if not self.atlas:IsMouseOver() then self.atlas:Hide() end
+		if not self.atlas:IsMouseOver() then
+			self.atlas:Hide()
+			self.count:Show()
+		end
 		Skin.HideTip(self, true)
 	end)
 	row:SetScript("OnClick", function(self, button)
@@ -892,13 +871,14 @@ local function Line(parent, kind, words, role, template)
 	-- (the top button: a right click's menu, on a quest's lines and the heading; a zone's name and "n more" have none)
 	row.padRight = (kind == "quest" or kind == "turnin" or kind == "objective" or kind == "heading") or nil
 	row.text:SetFontObject(Skin.FontFor(template or "GameFontNormal"))
-	local c = type(role) == "table" and role or (rawget(Skin, "SCREEN_COLORS") or Skin.COLORS)[role or "text"] or (rawget(Skin, "SCREEN_COLORS") or Skin.COLORS).text
-	row.text:SetTextColor(c[1], c[2], c[3])
+	if type(role) == "table" then row.text:SetTextColor(role[1], role[2], role[3]) else row.text:SetTextColor(Skin.ScreenRGB(role)) end
 	row.text:SetShadowColor(0, 0, 0, 0.95)
 	row.text:SetShadowOffset(1, -1)
 	row.text:SetText(words or "")
 	row.count:SetText("")
-	row.count:SetTextColor((rawget(Skin, "SCREEN_COLORS") or Skin.COLORS).text[1], (rawget(Skin, "SCREEN_COLORS") or Skin.COLORS).text[2], (rawget(Skin, "SCREEN_COLORS") or Skin.COLORS).text[3])
+	row.count:SetTextColor(Skin.ScreenRGB("text"))
+	row.count:Show()
+	Level(row)
 	row.count:SetShadowColor(0, 0, 0, 0.95)
 	row.count:SetShadowOffset(1, -1)
 	row.mark:Hide()
@@ -909,6 +889,7 @@ local function Line(parent, kind, words, role, template)
 	row.text:ClearAllPoints()
 	row.text:SetPoint("LEFT", row, "LEFT", 0, 0)
 	row.text:SetWordWrap(false)
+	row.text:SetMaxLines(1)
 	row.room = 0
 	row:EnableMouse(kind ~= "objective" and kind ~= "more" and kind ~= "failed" and kind ~= "timer")
 	row:EnableMouseWheel(true)
@@ -917,23 +898,47 @@ local function Line(parent, kind, words, role, template)
 	return row
 end
 
--- A small mark before the words (a glyph), the words moved after it.
-local function Mark(row, glyph, role, size)
-	row.mark:SetSize(size or 10, size or 10)
+-- A small mark before the words (a glyph), the words moved after it; slot: the room it stands in the middle of (its
+-- own size as a rule), so the words under one another begin alike.
+local function Mark(row, glyph, role, size, slot)
+	size = size or 10
+	slot = slot or size
+	row.mark:SetSize(size, size)
 	Skin.SetGlyph(row.mark, glyph)
-	local c = type(role) == "table" and role or (rawget(Skin, "SCREEN_COLORS") or Skin.COLORS)[role or "gold"]
-	row.mark:SetVertexColor(c[1], c[2], c[3])
+	row.mark:SetVertexColor(Skin.ScreenRGB(role))
 	row.mark:ClearAllPoints()
-	row.mark:SetPoint("LEFT", row, "LEFT", 0, 0)
+	row.mark:SetPoint("CENTER", row, "LEFT", slot / 2, 0)
 	row.mark:Show()
 	row.text:ClearAllPoints()
-	row.text:SetPoint("LEFT", row.mark, "RIGHT", 3, 0)
-	row.room = (size or 10) + 3
+	row.text:SetPoint("LEFT", row, "LEFT", slot + 3, 0)
+	row.room = slot + 3
 end
 
--- The words' width on a row starting this far from the list's left (the count keeps its room at the right).
+-- The words on several lines when they need them.
+local function Wrap(row, most)
+	row.text:SetWordWrap(true)
+	row.text:SetMaxLines(most)
+end
+
+-- An objective's mark: a check once done, else a dot.
+local function MarkObjective(row, done)
+	if done then Mark(row, "check", "good", MARK, MARK) else Mark(row, "dot", "kicker", 6, MARK) end
+end
+
+-- The list's width: a larger text takes a wider one.
+local function ListWidth() return math.floor(WIDTH * math.max(1, Skin.TextScale()) + 0.5) end
+
+-- The words' width on a row starting this far from the list's left, up to what stands at its right (its count when it
+-- has one, a title's pin).
 local function Width(row, left)
-	row.text:SetWidth(math.max(40, WIDTH - (left or 0) - (row.room or 0) - COUNT_ROOM))
+	local count = U.Measure(row.count, "GetStringWidth", 0)
+	local right = 0
+	if row.compact or row.kind == "heading" or (count > 0 and row.kind == "objective") then
+		right = math.max(COUNT_ROOM, count + 6)
+	elseif row.kind == "quest" then
+		right = math.max(ns.OnAtlas() and PIN_ROOM or 0, count > 0 and count + 6 or 0)
+	end
+	row.text:SetWidth(math.max(40, ListWidth() - (left or 0) - (row.room or 0) - right))
 end
 
 local function Height(row, least, left)
@@ -945,13 +950,11 @@ end
 
 local function TitleWords(quest)
 	local words = quest.level and ("[%d%s] %s"):format(quest.level, quest.tag or "", quest.title) or quest.title
-	words = words .. ns.ForeverMark(quest.id, 13)
-	if quest.new then words = words .. "  " .. (rawget(Skin, "ScreenColorize") or Skin.Colorize)(L.TRACKER_NEW, "gold") end
-	return words
+	return words .. ns.ForeverMark(quest.id, 13)
 end
 
 local function TitleColor(quest)
-	if quest.level and W.QuestLevelColor then
+	if quest.level then
 		local r, g, b = W.QuestLevelColor(quest.level)
 		if r then return { r, g, b } end
 	end
@@ -959,12 +962,12 @@ local function TitleColor(quest)
 end
 
 -- Failed, in the game's word, in red.
-local function FailedWords() return (rawget(Skin, "ScreenColorize") or Skin.Colorize)(_G.FAILED or "", "bad") end
+local function FailedWords() return Skin.ScreenColorize(_G.FAILED or "", "bad") end
 
 -- The time a timed quest has left, as a clock ("4:05", "1:02:00"), red in its last minute.
 local function Clock(row)
 	local left = math.max(0, math.floor(row.timer.left - (GetTime() - row.timer.at)))
-	return (rawget(Skin, "ScreenColorize") or Skin.Colorize)(U.Clock(left), left < 60 and "bad" or "text")
+	return Skin.ScreenColorize(U.Clock(left), left < 60 and "bad" or "text")
 end
 
 -- A timed quest's words: the line under its title, or its count on one line (compact).
@@ -986,7 +989,8 @@ local function HowFar(quest)
 	return total > 0 and ("%d/%d"):format(done, total) or ""
 end
 
--- The lines of one quest (its title, then its objectives or who takes it), from y down; the new y.
+-- The lines of one quest (its title, then its objectives or who takes it), from y down; the new y. compact: on one
+-- line; "tight": even the quest in front.
 local function DrawQuest(parent, quest, y, featured, compact)
 	local title = Line(parent, "quest", TitleWords(quest), TitleColor(quest), featured and (_G.GameFontNormalMed3 and "GameFontNormalMed3" or "GameFontNormalLarge") or "GameFontNormal")
 	title.quest, title.featured = quest, featured
@@ -997,7 +1001,22 @@ local function DrawQuest(parent, quest, y, featured, compact)
 	end
 	title:SetPoint("TOPLEFT", parent, "TOPLEFT", featured and 10 or 0, -y)
 	title:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+	local oneLine = compact and (not featured or compact == "tight")
+	title.compact = oneLine or nil
 	if featured then Mark(title, "star", "gold", 12) end
+	if oneLine then
+		-- (one line: how far, or done, or the time left; written again in place in a fight; new: a dot before it)
+		if quest.new and not featured then Mark(title, "dot", "gold", 6) end
+		title.count:SetText(HowFar(quest))
+		if quest.timeLeft and not quest.complete then
+			title.timer = { left = quest.timeLeft, at = quest.readAt or GetTime() }
+			WriteTimer(title)
+		end
+	else
+		-- (its name in whole, on two lines when it is long; new: said at its right)
+		Wrap(title, 2)
+		if quest.new then title.count:SetText(Skin.ScreenColorize(L.TRACKER_NEW, "gold")) end
+	end
 	title.handle:SetShown(not featured)
 	title.onClick = function(self, button)
 		if button == "RightButton" then return QuestMenu(self, quest) end
@@ -1010,9 +1029,14 @@ local function DrawQuest(parent, quest, y, featured, compact)
 		ns.Feature(quest.id)
 	end
 	local top = y
-	y = y + Height(title, featured and 18 or 15, featured and 10 or 0)
+	local tall = Height(title, featured and 18 or 15, featured and 10 or 0)
+	local lines = U.Measure(title.text, "GetNumLines", 1)
+	if lines > 1 then
+		Level(title, tall / lines / 2)
+		if title.mark:IsShown() then title.mark:SetPoint("CENTER", title, "TOPLEFT", title.mark:GetWidth() / 2, -tall / lines / 2) end
+	end
+	y = y + tall
 	local left = (featured and 10 or 0) + INDENT
-	local oneLine = compact and not featured
 	if quest.timeLeft and not (oneLine or quest.failed or quest.complete) then
 		-- (a timed quest: the time it has left under its title, counted down each second)
 		local timer = Line(parent, "timer", "", "soft", "GameFontHighlight")
@@ -1023,15 +1047,7 @@ local function DrawQuest(parent, quest, y, featured, compact)
 		timer:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
 		y = y + Height(timer, 13, left)
 	end
-	if oneLine then
-		-- (one line: how far, or done, or the time left; written again in place in a fight)
-		title.compact = true
-		title.count:SetText(HowFar(quest))
-		if quest.timeLeft and not quest.complete then
-			title.timer = { left = quest.timeLeft, at = quest.readAt or GetTime() }
-			WriteTimer(title)
-		end
-	elseif quest.failed then
+	if quest.failed and not oneLine then
 		-- (failed: said in place of its objectives, in red, as the game's log says it)
 		local failed = Line(parent, "failed", FailedWords(), "bad", "GameFontHighlight")
 		failed.quest = quest
@@ -1039,12 +1055,13 @@ local function DrawQuest(parent, quest, y, featured, compact)
 		failed:SetPoint("TOPLEFT", parent, "TOPLEFT", left, -y)
 		failed:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
 		y = y + Height(failed, 14, left)
-	elseif quest.complete and not InCombatLockdown() then
+	elseif quest.complete and not (oneLine or InCombatLockdown()) then
 		-- (a quest completed from afar, as the game's list does it: a click completes it, no one to go to)
 		local here = quest.autoComplete and _G.ShowQuestComplete and _G.QUEST_WATCH_CLICK_TO_COMPLETE
 		local who = not here and Ender(quest.id)
 		local turnin = Line(parent, "turnin", here or (who and L.TRACKER_TURN_IN_TO:format(who.name or "?")) or L.TRACKER_TURN_IN, "good", "GameFontHighlight")
 		turnin.quest = quest
+		Wrap(turnin, 3)
 		Mark(turnin, "check", "good")
 		turnin:SetPoint("TOPLEFT", parent, "TOPLEFT", (featured and 10 or 0) + INDENT, -y)
 		turnin:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
@@ -1058,15 +1075,15 @@ local function DrawQuest(parent, quest, y, featured, compact)
 			if who then GoHandIn(who, quest) end
 		end
 		y = y + Height(turnin, 14, (featured and 10 or 0) + INDENT)
-	else
+	elseif not oneLine then
 		for index, objective in ipairs(quest.objectives) do
 			local line = Line(parent, "objective", objective.words, objective.done and DONE_ROLE or OBJECTIVE_ROLE, "GameFontHighlight")
 			line.quest, line.objective = quest, index
-			if objective.done then Mark(line, "check", "good", 12) else Mark(line, "dot", "kicker", 6) end
+			MarkObjective(line, objective.done)
 			line.count:SetText(objective.count or "")
 			local c = objective.done and DONE_ROLE or OBJECTIVE_ROLE
 			line.count:SetTextColor(c[1], c[2], c[3])
-			line.text:SetWordWrap(true)
+			Wrap(line, 6)
 			-- (an item asked, still to gather: under the mouse where it comes from, a click the way to the nearest)
 			local item = not objective.done and AskedItemOf(quest, objective.words)
 			if item then
@@ -1078,7 +1095,7 @@ local function DrawQuest(parent, quest, y, featured, compact)
 				if ns.OnAtlas() then line.padAlt, line.padAltWord = function(self) ns.SourceCard(item, self) end, "SOURCES" end
 				line.onClick = function(self, button)
 					if button == "RightButton" then return QuestMenu(self, quest) end
-					if ItemClick(LinkOf(item)) then return end
+					if ItemClick(item) then return end
 					ns.SourceCard(item, self)
 				end
 			end
@@ -1108,13 +1125,13 @@ local function ItemOf(quest)
 	link, icon, whenDone = Clean(link), Clean(icon), Clean(whenDone)
 	if link then
 		if quest.complete and not whenDone then return nil end
-		return { link = link, icon = icon, id = tonumber(tostring(link):match("item:(%d+)")), index = index }
+		return { link = link, icon = icon, id = U.ItemID(link), index = index }
 	end
-	if quest.complete or quest.failed or not (C_Item and C_Item.GetItemCount and C_Item.GetItemSpell and ns.HasData()) then return nil end
+	if quest.complete or quest.failed or not (C_Item and C_Item.GetItemSpell and ns.HasData()) then return nil end
 	local known = ns.Quest(quest.id)
 	for _, id in ipairs(known and known.row and known.row.t or {}) do
-		if (Clean(Safe(C_Item.GetItemCount, id)) or 0) > 0 and Clean(Safe(C_Item.GetItemSpell, id)) then
-			return { link = LinkOf(id) or ("item:" .. id), icon = Clean(Safe(C_Item.GetItemIconByID, id)), id = id }
+		if U.ItemCount(id) > 0 and Clean(Safe(C_Item.GetItemSpell, id)) then
+			return { link = select(2, U.ItemInfo(id)) or ("item:" .. id), icon = U.ItemIcon(id), id = id }
 		end
 	end
 	return nil
@@ -1188,11 +1205,12 @@ local function PlaceItems()
 		button.link, button.index, button.id = want.link, want.index, want.id
 		button:SetAttribute("type", "item")
 		button:SetAttribute("item", want.id and ("item:" .. want.id) or want.link)
-		local count = want.id and C_Item and Clean(Safe(C_Item.GetItemCount, want.id)) or 0
+		local count = want.id and U.ItemCount(want.id) or 0
 		button.count:SetText(count > 1 and tostring(count) or "")
 		button.icon:SetTexture(want.icon or 134400)
 		button:ClearAllPoints()
-		button:SetPoint("TOPRIGHT", want.row, "TOPLEFT", -16, 2)
+		-- (one column: the title of the quest in front begins 10 further)
+		button:SetPoint("TOPRIGHT", want.row, "TOPLEFT", want.row.featured and -26 or -16, 2)
 		button:Show()
 		Cooldown(button)
 	end
@@ -1212,7 +1230,7 @@ local function InPlace()
 				local c = objective.done and DONE_ROLE or OBJECTIVE_ROLE
 				row.text:SetTextColor(c[1], c[2], c[3])
 				-- (some objectives can be undone: an item asked dropped or sold)
-				if objective.done then Mark(row, "check", "good", 12) else Mark(row, "dot", "kicker", 6) end
+				MarkObjective(row, objective.done)
 				row.count:SetTextColor(c[1], c[2], c[3])
 			end
 		elseif quest and row.kind == "quest" and row.compact then
@@ -1242,7 +1260,7 @@ local function Fit()
 	local scale = tonumber(Setting("trackerScale")) or 1
 	local height = tonumber(Setting("trackerHeight")) or 420
 	root:SetScale(scale)
-	root:SetSize(WIDTH, height)
+	root:SetSize(ListWidth(), height)
 end
 
 -- Everything drawn again (in a fight: the counts in place only, the rest after).
@@ -1278,7 +1296,7 @@ local function Draw()
 	local compact = Setting("trackerCompact") == true
 	local maxHeight = tonumber(Setting("trackerHeight")) or 420
 	-- The heading: the word, how many, the menu.
-	local head = Line(heading, "heading", U.Upper(L.QUESTS) .. "  " .. (rawget(Skin, "ScreenColorize") or Skin.Colorize)(tostring(count), "muted"), "kicker", "GameFontNormalSmall")
+	local head = Line(heading, "heading", U.Upper(L.QUESTS) .. "  " .. Skin.ScreenColorize(tostring(count), "muted"), "kicker", "GameFontNormalSmall")
 	head:SetPoint("TOPLEFT", heading, "TOPLEFT", 0, 0)
 	head:SetPoint("RIGHT", heading, "RIGHT", 0, 0)
 	Mark(head, mine.closed and "chevron" or "down", "kicker", 9)
@@ -1287,7 +1305,7 @@ local function Draw()
 	head.rule:SetPoint("TOPRIGHT", head, "BOTTOMRIGHT", 0, -1)
 	head.rule:Show()
 	head.count:SetText(Skin.GlyphText("grid", "label", 11))
-	local pad = U.UsingPad and U.UsingPad()
+	local pad = U.UsingPad()
 	head.tip = { { L.QUESTS, GOLD[1], GOLD[2], GOLD[3] }, ns.TipLine(pad and L.TRACKER_HEAD_CLICK_PAD or L.TRACKER_HEAD_CLICK, "blue"),
 		ns.TipLine(pad and L.TRACKER_HEAD_RIGHT_PAD or L.TRACKER_HEAD_RIGHT, "blue") }
 	head.onClick = function(self, button)
@@ -1303,8 +1321,15 @@ local function Draw()
 	featuredFrame:ClearAllPoints()
 	featuredFrame:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -4)
 	featuredFrame:SetPoint("RIGHT", root, "RIGHT", 0, 0)
+	local others = count - (featured and 1 or 0)
 	if featured and not mine.closed then
+		local before = #rows
 		y = DrawQuest(featuredFrame, featured, 2, true, false) + GAP + 2
+		-- (higher than the height chosen leaves it, the others keeping a little: on one line)
+		if y > maxHeight - headHeight - 4 - (others > 0 and LIST_ROOM * math.max(1, Skin.TextScale()) or 0) then
+			for index = #rows, before + 1, -1 do Free(table.remove(rows, index)) end
+			y = DrawQuest(featuredFrame, featured, 2, true, "tight") + GAP + 2
+		end
 	end
 	featuredFrame:SetHeight(math.max(1, y))
 	listFrame:ClearAllPoints()
@@ -1313,6 +1338,7 @@ local function Draw()
 	-- The others, by group, the wheel's offset skipped, as many as the height allows.
 	local room = maxHeight - headHeight - 4 - y
 	local drawn, skipped, hidden = 0, 0, 0
+	local first = true -- (no quest drawn yet)
 	local ly = 0
 	local placed = {} -- each entry drawn: { rows before it, ly before it, its kind } (to let the last go)
 	local function Fits(height) return ly + height <= room end
@@ -1331,25 +1357,31 @@ local function Draw()
 				elseif item.kind == "group" then
 					placed[#placed + 1] = { rows = #rows, ly = ly, kind = "group", open = not folded }
 					local g = item.group
-					local line = Line(listFrame, "group", U.Upper(g.title) .. "  " .. (rawget(Skin, "ScreenColorize") or Skin.Colorize)(tostring(#g.quests), "muted"), "kicker", "GameFontNormalSmall")
-					Mark(line, folded and "plus" or "chevron", "kicker", 8)
+					local line = Line(listFrame, "group", U.Upper(g.title) .. "  " .. Skin.ScreenColorize(tostring(#g.quests), "muted"), "kicker", "GameFontNormalSmall")
+					Mark(line, folded and "chevron" or "down", "kicker", 8)
 					line:SetPoint("TOPLEFT", listFrame, "TOPLEFT", 0, -ly)
 					line:SetPoint("RIGHT", listFrame, "RIGHT", 0, 0)
-					line.tip = { ns.TipLine(folded and L.TRACKER_UNFOLD or L.TRACKER_FOLD, "blue") }
+					line.tip = { g.title, ns.TipLine(folded and L.TRACKER_UNFOLD or L.TRACKER_FOLD, "blue") }
 					line.onClick = function() ns.Fold(g.key) end
 					ly = ly + Height(line, 13) + 3
 					drawn = drawn + 1
 				else
 					local before = #rows
+					local function LetGo() for index = #rows, before + 1, -1 do Free(table.remove(rows, index)) end end
 					local after = DrawQuest(listFrame, item.quest, ly, false, compact)
+					-- (the first one alone higher than the room, "n more" under it counted: on one line, never past the height)
+					if first and not compact and after + (others > 1 and GAP + 18 or 0) > room then
+						LetGo()
+						after = DrawQuest(listFrame, item.quest, ly, false, true)
+					end
 					if after > room and drawn > 0 then
 						-- (it does not fit: let it go, the rest below)
-						for index = #rows, before + 1, -1 do Free(table.remove(rows, index)) end
+						LetGo()
 						hidden = hidden + 1
 					else
 						placed[#placed + 1] = { rows = before, ly = ly, kind = "quest" }
 						ly = after + GAP
-						drawn = drawn + 1
+						drawn, first = drawn + 1, false
 					end
 				end
 			end
@@ -1363,7 +1395,7 @@ local function Draw()
 	if hidden > 0 then
 		-- (the line "n more" within the height chosen: the last entries drawn let go to make its room, the first kept)
 		-- (no wheel under a controller: said without it)
-		local moreText = (U.UsingPad and U.UsingPad()) and L.TRACKER_MORE_PAD or L.TRACKER_MORE
+		local moreText = U.UsingPad() and L.TRACKER_MORE_PAD or L.TRACKER_MORE
 		local more = Line(listFrame, "more", moreText:format(hidden), "muted", "GameFontNormalSmall")
 		table.remove(rows)
 		local moreHeight = Height(more, 12, INDENT)
@@ -1400,7 +1432,7 @@ Scroll = function(delta)
 	if delta < 0 and not root.more then return end
 	offset = math.max(0, offset - delta)
 	Draw()
-	if Skin.RefreshHover then Skin.RefreshHover(root) end
+	Skin.RefreshHover(root)
 end
 
 -- Dragging a quest by its handle: a line shows where it goes; let go, it goes there (among its group).
@@ -1463,8 +1495,7 @@ local function Calm(elapsed)
 		if not IsMouseButtonDown("LeftButton") then return ns.EndDrag() end
 		ShowInsert()
 	end
-	-- (U.Hovered tests the mouse itself; an older Wanderer has only U.IsMouseOver)
-	local over = (U.Hovered or U.IsMouseOver)(root) or dragging ~= nil
+	local over = U.Hovered(root) or dragging ~= nil
 	local fight = (InCombatLockdown() or Clean(Safe(UnitAffectingCombat, "player"))) and Setting("trackerCombat") ~= false and not over
 	-- (in a fight the quest in front comes up whole and the others stay as at rest: the two fades never add up)
 	local target = 1
@@ -1559,14 +1590,10 @@ local function QuestPartsAway(fight)
 end
 
 -- Once the game has drawn its list (a moment after, never inside its own drawing).
-local followPending = false
+local followSoon
 local function FollowLater()
-	if followPending then return end
-	followPending = true
-	C_Timer.After(0, function()
-		followPending = false
-		GameList()
-	end)
+	followSoon = followSoon or U.Debounce(0, function() GameList() end)
+	followSoon()
 end
 
 local function Hook(frame)
@@ -1660,16 +1687,16 @@ function ns.RefreshTracker()
 	refreshSoon = refreshSoon or U.Debounce(0.2, function()
 		GameList()
 		Draw()
-		if Skin.RefreshHover then Skin.RefreshHover(root) end
+		Skin.RefreshHover(root)
 	end)
 	refreshSoon()
 end
-Refresh =ns.RefreshTracker
+Refresh = ns.RefreshTracker
 ns.DrawTracker = function() GameList() Draw() end -- (tests: at once)
 
 function ns.InitTracker()
 	root = CreateFrame("Frame", "WandererQuestsTracker", UIParent)
-	root:SetSize(WIDTH, 420)
+	root:SetSize(ListWidth(), 420)
 	root:SetFrameStrata("LOW")
 	root:SetClampedToScreen(true)
 	root:SetMovable(true)
@@ -1677,13 +1704,13 @@ function ns.InitTracker()
 	root:Hide()
 	-- The controller's wheel goes to the game's list of quests, put away here: it comes to this one instead, with the
 	-- game's own key for the map.
-	root.padHint = (rawget(Skin, "ScreenText") or Skin.Text)(root, "GameFontHighlight", "text")
+	root.padHint = Skin.ScreenText(root, "GameFontHighlight", "text")
 	root.padHint:SetPoint("BOTTOMLEFT", root, "TOPLEFT", 0, 4)
 	root.padHint:SetText(L.TRACKER_PAD_HINT)
 	root.padHint:Hide()
 	local function ControllerIn()
 		local map = _G.WorldMapFrame
-		if not (U.UsingPad and U.UsingPad()) or not root:IsShown() or (map and map:IsShown()) then return end
+		if not U.UsingPad() or not root:IsShown() or (map and map:IsShown()) then return end
 		-- (with Wanderer Maps, the bottom button shows the chosen quest on the atlas and the left one pins it; else the
 		-- left button is the game's map)
 		local onAtlas = ns.OnAtlas()
@@ -1692,16 +1719,16 @@ function ns.InitTracker()
 		if taken then
 			-- (the controller's own icons when the game has them, else the words; only the keys true of every row: the
 			-- chosen row's own are said by the hint under it)
-			local keys = Skin.PadKeys and Skin.PadKeys((onAtlas and { { "PAD2", "BACK" } } or { { "PAD3", "MAP" }, { "PAD2", "BACK" } }))
+			local keys = Skin.PadKeys(onAtlas and { { "PAD2", "BACK" } } or { { "PAD3", "MAP" }, { "PAD2", "BACK" } })
 			-- (on the atlas the fallback words would name the game's map: none then)
 			root.padHint:SetText(keys or (not onAtlas and L.TRACKER_PAD_HINT) or "")
 			root.padHint:Show()
 		end
 	end
 	local micro = _G.QuestLogMicroButton
-	if micro and micro.HookScript and Skin.PadEnter then micro:HookScript("OnClick", ControllerIn) end
+	if micro and micro.HookScript then micro:HookScript("OnClick", ControllerIn) end
 	-- (the game's own shortcut to its list: L1 + R1 + up)
-	if Skin.PadOnTrackerKey then Skin.PadOnTrackerKey(ControllerIn) end
+	Skin.PadOnTrackerKey(ControllerIn)
 	ground = root:CreateTexture(nil, "BACKGROUND")
 	ground:SetColorTexture(0.04, 0.035, 0.03, 0.45)
 	ground:Hide()
@@ -1714,18 +1741,16 @@ function ns.InitTracker()
 	insertLine = Skin.Rule(root, false, 0.9)
 	insertLine:SetHeight(2)
 	insertLine:Hide()
-	-- (moved with Wanderer's placing mode, when it has one)
-	if W.Placeable then
-		W.Placeable({ key = "questsTracker", label = function() return L.TRACKER_PLACE_LABEL end, frame = root,
-			load = function() return Store().place end,
-			save = function(spot)
-				Store().place = spot
-				Place()
-			end,
-			enabled = function() return On() end,
-			scale = function() return tonumber(Setting("trackerScale")) or 1 end,
-			default = function() return ns.TrackerDefaultPlace() end })
-	end
+	-- (moved with Wanderer's placing mode)
+	W.Placeable({ key = "questsTracker", label = function() return L.TRACKER_PLACE_LABEL end, frame = root,
+		load = function() return Store().place end,
+		save = function(spot)
+			Store().place = spot
+			Place()
+		end,
+		enabled = function() return On() end,
+		scale = function() return tonumber(Setting("trackerScale")) or 1 end,
+		default = function() return ns.TrackerDefaultPlace() end })
 	local driver = CreateFrame("Frame", nil, root)
 	driver:SetScript("OnUpdate", function(_, elapsed) Calm(elapsed) end)
 	local events = CreateFrame("Frame")
@@ -1767,16 +1792,14 @@ function ns.InitTracker()
 		end
 		Refresh()
 	end)
-	if W.OnCharacterForgotten then
-		-- (its list's order and place, what givers offered it or did not (Data.lua's Offers, NotOffers), its window's
-		-- state (Window.lua))
-		W.OnCharacterForgotten(function(key)
-			if type(WandererQuestsDB) ~= "table" then return end
-			for _, part in ipairs({ "tracker", "offered", "notOffered", "view" }) do
-				if type(WandererQuestsDB[part]) == "table" then WandererQuestsDB[part][key] = nil end
-			end
-		end)
-	end
+	-- (a character forgotten: its list's order and place, what givers offered it or did not (Data.lua's Offers,
+	-- NotOffers), its window's state (Window.lua))
+	W.OnCharacterForgotten(function(key)
+		if type(WandererQuestsDB) ~= "table" then return end
+		for _, part in ipairs({ "tracker", "offered", "notOffered", "view" }) do
+			if type(WandererQuestsDB[part]) == "table" then WandererQuestsDB[part][key] = nil end
+		end
+	end)
 	Place()
 	Refresh()
 end

@@ -23,9 +23,11 @@ local GAP = 4 -- from the window
 local ICON = 16
 local DROPPERS = 3 -- creatures named under an item; the others in its "..."
 local DOT, DOT_GAP, DOTS_MOST = 6, 4, 12
-local ACTIONS = 88 -- room kept at a line's right for its actions under the mouse
+local SELLERS = 2 -- the merchants, then the objects, named under an item; the others in its "..."
+local ACTION, ACTION_GAP = 22, 4 -- the room kept at a line's right for each of its actions under the mouse
 
-local sheet, scroll, content, owner, bar, voice
+local sheet, scroll, content, owner, voice
+local wide = WIDTH -- the words' width
 local shown -- the quest shown
 local texts, rows, rules = {}, {}, {} -- made once, used again at each drawing
 local used = { texts = 0, rows = 0, rules = 0 }
@@ -38,7 +40,6 @@ local C = W.Skin.COLORS -- (Wanderer's colors, by role)
 local READY_YES = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t"
 local READY_NO = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:14:14|t"
 
-local function Todo() return W.AddTodo ~= nil end
 -- Wanderer Auction's list, only while Auction is on (off: nothing it would take is offered). evenOff: the
 -- addon itself, to have it say it is off.
 local function Shopping(evenOff)
@@ -114,7 +115,7 @@ local function Text(template, color, gap)
 	text:ClearAllPoints()
 	y = y + (gap or 0)
 	text:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
-	text:SetWidth(content:GetWidth())
+	text:SetWidth(wide)
 	text:Show()
 	return text
 end
@@ -128,9 +129,9 @@ end
 
 -- A section: its name in small capitals over a thin golden rule.
 -- (the game look: its gold section titles, written as they are, over the game's own divider)
-local function GameLook() return W.Skin.GameWindows and W.Skin.GameWindows() end
 local function Section(label)
-	if GameLook() then
+	local game = W.Skin.GameWindows()
+	if game then
 		Line("GameFontNormal", C.label, label, 16)
 	else
 		Line("GameTooltipTextSmall", C.label, U.Upper(label), 16)
@@ -139,7 +140,7 @@ local function Section(label)
 	local rule = rules[used.rules]
 	if not rule then
 		rule = W.Skin.Rule(content)
-		if GameLook() then W.Skin.GameAtlas(rule, "Options_HorizontalDivider") end
+		if game then W.Skin.GameAtlas(rule, "Options_HorizontalDivider") end
 		rules[used.rules] = rule
 	end
 	rule:ClearAllPoints()
@@ -157,14 +158,6 @@ local function RowMenu(row, atCursor)
 	W.Skin.ActionCard(row.more, { title = data.title or "", rows = data.menu, atCursor = atCursor })
 end
 
--- Wanderer Bestiary, when it is there and knows that creature (its public table).
-local function Bestiary(who)
-	local found = _G.WandererBestiary
-	if type(found) ~= "table" or not found.Show then return nil end
-	if who and not (who.kind == "Npc" and who.id and found.Known(who.id)) then return nil end
-	return found
-end
-
 -- A small action at a line's right, under the mouse: the kit's glyph button, its one sentence.
 local function Action(row, glyph, tip, run)
 	local button = W.Skin.GlyphButton(row, glyph, 11, tip, function()
@@ -174,6 +167,24 @@ local function Action(row, glyph, tip, run)
 	button:SetFrameLevel(row:GetFrameLevel() + 2)
 	button:Hide()
 	return button
+end
+
+-- What a line can do now, each action at its place from the right (so none leaves a hole); how many.
+local ACTIONS = { "more", "route", "go", "beast" }
+local function PlaceActions(row)
+	local data = row.data
+	local placed = data and data.who and data.who.x ~= nil
+	local can = { more = data and data.menu and data.menu[1] ~= nil, route = placed and ns.Maps() ~= nil, go = placed,
+		beast = data and data.who and ns.Bestiary(data.who) ~= nil }
+	local count = 0
+	for _, key in ipairs(ACTIONS) do
+		if can[key] then
+			row[key]:ClearAllPoints()
+			row[key]:SetPoint("RIGHT", row, "TOPRIGHT", -2 - count * ACTION, -10)
+			count = count + 1
+		end
+	end
+	return can, count
 end
 
 -- A line: an icon (an item's) and its words on the whole width; with a place, followed by a click, its small
@@ -193,27 +204,24 @@ local function Row()
 		row.hover = row:CreateTexture(nil, "BACKGROUND")
 		row.hover:SetPoint("TOPLEFT", row, "TOPLEFT", -4, 2)
 		row.hover:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 4, -2)
-		if W.Skin.HoverTint then W.Skin.HoverTint(row.hover) else row.hover:SetColorTexture(1, 1, 1, W.Skin.HOVER or 0.05) end
+		W.Skin.HoverTint(row.hover)
 		row.hover:Hide()
 		row.more = W.Skin.RowMore(row, RowMenu)
-		row.route = Action(row, "plus", function() return (U.UsingPad and U.UsingPad()) and L.ACTION_ROUTE_MENU or L.ACTION_ROUTE end, ToRoute)
+		row.route = Action(row, "plus", function() return U.UsingPad() and L.ACTION_ROUTE_MENU or L.ACTION_ROUTE end, ToRoute)
 		row.go = Action(row, "chevron", L.ACTION_FOLLOW, Follow)
 		-- (a creature Wanderer Bestiary knows: its card beside the sheet)
 		row.beast = Action(row, "grid", L.ACTION_BESTIARY, function(who)
-			local bestiary = Bestiary(who)
+			local bestiary = ns.Bestiary(who)
 			if bestiary then bestiary.Show(who.id, sheet) end
 		end)
 		function row:Hover()
-			local over = (U.Hovered and U.Hovered(self) or self:IsMouseOver()) or self.go:IsMouseOver() or self.route:IsMouseOver() or self.more:IsMouseOver()
+			local over = U.Hovered(self) or self.go:IsMouseOver() or self.route:IsMouseOver() or self.more:IsMouseOver()
 				or self.beast:IsMouseOver()
 			local data = self.data
 			local active = over and data ~= nil and (data.who ~= nil or data.open ~= nil or data.menu ~= nil)
-			local placed = active and data.who ~= nil and data.who.x ~= nil
 			self.hover:SetShown(active and true or false)
-			self.go:SetShown(placed and true or false)
-			self.route:SetShown(placed and ns.Maps() ~= nil or false)
-			self.more:SetShown(active and data.menu ~= nil and data.menu[1] ~= nil or false)
-			self.beast:SetShown(active and data.who ~= nil and Bestiary(data.who) ~= nil or false)
+			local can = PlaceActions(self)
+			for _, key in ipairs(ACTIONS) do self[key]:SetShown(active and can[key] or false) end
 		end
 		row:HookScript("OnEnter", function(self)
 			self:Hover()
@@ -232,17 +240,18 @@ local function Row()
 		row:RegisterForClicks("LeftButtonUp", "RightButtonUp") row.padRightWord = "MORE"
 		row:SetScript("OnClick", function(self, button)
 			-- (an item's line: a modified click the game's way first)
-			if button ~= "RightButton" and self.item and ItemClick((select(2, U.ItemInfo(self.item)))) then return end
+			if button ~= "RightButton" and self.item and ItemClick(self.item) then return end
 			local data = self.data
 			if not data then return end
 			if button == "RightButton" then return RowMenu(self, true) end
 			local who = data.who and data.who.x and data.who or nil
-			if IsShiftKeyDown() then
+			-- (with Wanderer Maps: the map link and the route; without it, a click is a click whatever is held)
+			if ns.Maps() and IsShiftKeyDown() then
 				if who then LinkInChat(who) end
 				return
 			end
-			if IsControlKeyDown() then
-				if who and ns.Maps() then ToRoute(who, data.info) end
+			if ns.Maps() and IsControlKeyDown() then
+				if who then ToRoute(who, data.info) end
 				return
 			end
 			if data.open then
@@ -271,24 +280,15 @@ local function Row()
 	return row
 end
 
--- A line's words, as tall as they need; its actions at its right (room kept for them).
+-- A line's words, as tall as they need; room kept at its right for the actions it can show.
 local function Finish(row, indent)
-	local width = content:GetWidth()
 	local left = (row.icon:IsShown() and ICON + 6 or 0) + (indent or 0)
+	local can, count = PlaceActions(row)
 	row.text:ClearAllPoints()
 	row.text:SetPoint("TOPLEFT", row, "TOPLEFT", left, -2)
-	row.text:SetWidth(width - left - (row.data and ACTIONS or 0))
+	row.text:SetWidth(wide - left - (count > 0 and count * ACTION + ACTION_GAP or 0))
 	-- (the controller's top button only on a line whose "..." holds something)
-	local data = row.data
-	row.padRight = data and data.menu and data.menu[1] and true or nil
-	row.more:ClearAllPoints()
-	row.more:SetPoint("TOPRIGHT", row, "TOPRIGHT", -2, 0)
-	row.route:ClearAllPoints()
-	row.route:SetPoint("RIGHT", row.more, "LEFT", -2, 0)
-	row.go:ClearAllPoints()
-	row.go:SetPoint("RIGHT", row.route, "LEFT", -2, 0)
-	row.beast:ClearAllPoints()
-	row.beast:SetPoint("RIGHT", row.go, "LEFT", -2, 0)
+	row.padRight = can.more or nil
 	local height = math.max(ICON + 2, U.Measure(row.text, "GetStringHeight", 14) + 4)
 	row:SetHeight(height)
 	y = y + height + 6
@@ -301,7 +301,7 @@ local function PlaceTip(title, who)
 	if where then tip[#tip + 1] = where end
 	if who and who.x then
 		-- (a controller has no Shift or Ctrl: its own words)
-		if U.UsingPad and U.UsingPad() then
+		if U.UsingPad() then
 			tip[#tip + 1] = ns.Maps() and L.ROW_TIP_PAD or L.ROW_TIP_PLAIN_PAD
 		else
 			tip[#tip + 1] = ns.Maps() and L.ROW_TIP or L.ROW_TIP_PLAIN
@@ -373,7 +373,7 @@ local function Dots(step, steps)
 	local left = count > 0 and count * (DOT + DOT_GAP) + 6 or 0
 	text:ClearAllPoints()
 	text:SetPoint("LEFT", content, "TOPLEFT", left, -(y + 8))
-	text:SetWidth(content:GetWidth() - left)
+	text:SetWidth(wide - left)
 	text:SetText(L.CHAIN_STEP:format(step, steps))
 	y = y + 18
 end
@@ -395,12 +395,14 @@ local function Ready(quest, status, asks)
 		for _, ask in ipairs(asks) do
 			if ask.kind == "Item" and #parts < 3 then
 				local have = U.ItemCount(ask.id) or 0
-				Add(have >= ask.count, ("%d / %d %s"):format(math.min(have, ask.count), ask.count, ask.name or "..."))
+				Add(have >= ask.count, ("%d\194\160/\194\160%d %s"):format(math.min(have, ask.count), ask.count, ask.name or "..."))
 			end
 		end
 	end
 	if not parts[1] then return end
-	Line("GameTooltipTextSmall", C.soft, Muted(L.READY) .. "   " .. table.concat(parts, "    "), 6)
+	if not parts[2] then return Line("GameTooltipTextSmall", C.soft, Muted(L.READY) .. "   " .. parts[1], 6) end
+	Line("GameTooltipTextSmall", C.soft, Muted(L.READY), 6)
+	for _, part in ipairs(parts) do Line("GameTooltipTextSmall", C.soft, part) end
 end
 
 -- The one thing to do now: to the giver (to take), to the objective (in your log), to hand it in (ready);
@@ -434,7 +436,7 @@ local function Facts(quest, status, asks)
 	local levels = Text("GameTooltipTextSmall", C.soft)
 	levels:ClearAllPoints()
 	levels:SetPoint("LEFT", chip, "RIGHT", 10, 0)
-	levels:SetWidth(content:GetWidth() - chip:GetWidth() - 10)
+	levels:SetWidth(wide - chip:GetWidth() - 10)
 	if quest.seen then
 		levels:SetText(quest.questLevel and L.LEVEL:format(quest.questLevel) or "")
 	else
@@ -478,9 +480,25 @@ local function Facts(quest, status, asks)
 	end
 end
 
--- An item asked: its square, how many you carry; under it, the nearest creatures that drop it (each followed by
--- a click), the others in its "...".
-local function ItemAsk(quest, ask, menu)
+-- A line under an item: who has it, where; followed by a click.
+local function SourceRow(quest, who, words)
+	local line = Row()
+	line.text:SetFontObject(W.Skin.FontFor("GameTooltipTextSmall"))
+	line.text:SetTextColor(C.soft[1], C.soft[2], C.soft[3])
+	local where = Where(who)
+	line.text:SetText(words:format(who.name) .. (where and ("  " .. Muted(where)) or ""))
+	if who.x then
+		local info = Why(quest, "objective")
+		line.data = { who = who, info = info, title = who.name, tip = PlaceTip(who.name, who), menu = PlaceMenu(who, nil, info) }
+	end
+	Finish(line, ICON + 6)
+	y = y - 4
+end
+
+-- An item asked: its square, how many you carry; under it, the nearest creatures that drop it, the merchants that sell
+-- it, the objects that hold it (each followed by a click), the others in its "...". behind: the quest is done, nothing
+-- to gather for it any more.
+local function ItemAsk(quest, ask, menu, behind)
 	local row = Row()
 	row.item = ask.id
 	row.icon:SetTexture(U.ItemIcon(ask.id))
@@ -489,74 +507,59 @@ local function ItemAsk(quest, ask, menu)
 		ns.AskItem(ask.id)
 		if not ns.ItemRefused(ask.id) then pending[ask.id] = true end
 	end
-	row.text:SetText((ask.name or "...") .. "   " .. U.HaveNeed(U.ItemCount(ask.id), ask.count))
-	local auction = Shopping()
+	local name = ask.name or "..."
+	if behind then
+		row.text:SetText(ask.count > 1 and L.COUNT:format(name, ask.count) or name)
+	else
+		row.text:SetText(name .. "   " .. U.HaveNeed(U.ItemCount(ask.id), ask.count))
+	end
+	local auction = not behind and Shopping()
 	if auction then
 		menu[#menu + 1] = { text = L.ADD_SHOPPING, glyph = "plus",
 			onClick = function() auction.AddToShopping(ask.id, ask.count, ns.QuestName(quest)) end }
 	end
-	local droppers = ns.DropSources(ask.id)
-	for index = DROPPERS + 1, #droppers do
-		local who = droppers[index]
-		if who.x then
-			menu[#menu + 1] = { text = L.DROPPER_GO:format(who.name, ns.AreaName(who.zone) or "?"), glyph = "chevron",
-				onClick = function() Follow(who, Why(quest, "objective")) end }
+	local lists = { { L.DROPPED_BY, ns.DropSources(ask.id), DROPPERS, L.DROPPED_ALSO }, { L.SOLD_BY, ns.SoldSources(ask.id), SELLERS },
+		{ L.HELD_IN, ns.HeldSources(ask.id), SELLERS } }
+	local total, beyond = 0, 0
+	for _, list in ipairs(lists) do
+		local sources, most = list[2], list[3]
+		total = total + #sources
+		for index = most + 1, #sources do
+			local who = sources[index]
+			beyond = beyond + 1
+			if who.x then
+				menu[#menu + 1] = { text = L.DROPPER_GO:format(who.name, ns.AreaName(who.zone) or "?"), glyph = "chevron",
+					onClick = function() Follow(who, Why(quest, "objective")) end }
+			end
 		end
 	end
 	row.data = { title = ask.name, menu = menu, sourcesOf = ask.id }
 	row.questsSources = true
 	Finish(row)
-	for index = 1, math.min(DROPPERS, #droppers) do
-		local who = droppers[index]
-		local line = Row()
-		line.text:SetFontObject(W.Skin.FontFor("GameTooltipTextSmall"))
-		line.text:SetTextColor(C.soft[1], C.soft[2], C.soft[3])
-		local where = Where(who)
-		local words = (index == 1 and L.DROPPED_BY or L.DROPPED_ALSO):format(who.name)
-		line.text:SetText(words .. (where and ("  " .. Muted(where)) or ""))
-		if who.x then
-			line.data = { who = who, info = Why(quest, "objective"), title = who.name, tip = PlaceTip(who.name, who), menu = PlaceMenu(who, nil, Why(quest, "objective")) }
-		end
-		Finish(line, ICON + 6)
-		y = y - 4
-	end
-	-- The merchants that sell it, the objects that hold it: the nearest two of each, followed by a click.
-	local others = {}
-	for _, pair in ipairs({ { L.SOLD_BY, ns.SoldSources(ask.id) }, { L.HELD_IN, ns.HeldSources(ask.id) } }) do
-		for index = 1, math.min(2, #pair[2]) do
-			local who = pair[2][index]
-			local line = Row()
-			line.text:SetFontObject(W.Skin.FontFor("GameTooltipTextSmall"))
-			line.text:SetTextColor(C.soft[1], C.soft[2], C.soft[3])
-			local where = Where(who)
-			line.text:SetText(pair[1]:format(who.name) .. (where and ("  " .. Muted(where)) or ""))
-			if who.x then
-				line.data = { who = who, info = Why(quest, "objective"), title = who.name, tip = PlaceTip(who.name, who), menu = PlaceMenu(who, nil, Why(quest, "objective")) }
-			end
-			Finish(line, ICON + 6)
-			y = y - 4
-			others[#others + 1] = who
+	for _, list in ipairs(lists) do
+		for index = 1, math.min(list[3], #list[2]) do
+			SourceRow(quest, list[2][index], index > 1 and list[4] or list[1])
 		end
 	end
-	if #droppers > DROPPERS then
+	if beyond > 0 then
 		local more = Text("GameTooltipTextSmall", C.muted)
 		more:ClearAllPoints()
 		more:SetPoint("TOPLEFT", content, "TOPLEFT", ICON + 6, -y)
-		more:SetWidth(content:GetWidth() - ICON - 6)
-		more:SetText(L.DROPPED_MORE:format(#droppers - DROPPERS))
+		more:SetWidth(wide - ICON - 6)
+		more:SetText(L.DROPPED_MORE:format(beyond))
 		y = y + U.Measure(more, "GetStringHeight", 14) + 2
 	end
-	if droppers[1] or others[1] then y = y + 6 end
+	if total > 0 then y = y + 6 end
 end
 
 -- What it asks: items (how many you carry, who drops them), creatures or objects (where).
-local function Asks(quest, asks)
+local function Asks(quest, asks, behind)
 	Section(L.ASKS)
 	for _, ask in ipairs(asks) do
 		local menu = {}
-		if Todo() then menu[#menu + 1] = { text = L.ADD_TODO, glyph = "bell", onClick = function() Said(AddAsk(quest, ask)) end } end
+		if not behind then menu[#menu + 1] = { text = L.ADD_TODO, glyph = "bell", onClick = function() Said(AddAsk(quest, ask)) end } end
 		if ask.kind == "Item" then
-			ItemAsk(quest, ask, menu)
+			ItemAsk(quest, ask, menu, behind)
 		else
 			local row = Row()
 			local where = ask.zone and Where(ask)
@@ -587,10 +590,10 @@ local function Rewards(quest, status)
 		local name = item.name or "..."
 		if item.count > 1 then name = L.COUNT:format(name, item.count) end
 		local words = U.Colorize(name, U.QualityColor(item.quality or 1))
-		local worth = item.link and W.UpgradeLines and W.UpgradeLines(item.link)[1]
+		local worth = item.link and W.UpgradeLines(item.link)[1]
 		if worth then
 			words = words .. "\n" .. U.ColorCode(worth[2], worth[3], worth[4]) .. worth[1] .. "|r"
-		elseif item.link and W.CanWear and W.CanWear(item.link) == false then
+		elseif item.link and W.CanWear(item.link) == false then
 			words = Muted(name .. "\n" .. L.NOT_FOR_YOU)
 		end
 		row.text:SetText(words)
@@ -642,14 +645,17 @@ local function Draw()
 	local objective, story = ns.Texts(quest)
 	-- (Spoken's speaker stands on the rule of the first words the sheet says, unless the story is kept folded)
 	local voiceRule
-	local settings = W.Settings("quests")
+	local settings = ns.Settings()
 	local folded = story and settings and settings.foldStory and UNTAKEN[status] and not unfolded[quest.id]
 	if objective then
 		Section(L.OBJECTIVE)
 		voiceRule = not folded and rules[used.rules] or nil
 		Line("GameTooltipText", C.text, objective)
 	end
-	if asks[1] then Asks(quest, asks) end
+	-- (done for good: nothing to gather or to remember for it; "passed" is only worked out, "closed" may have its twin
+	-- in the log)
+	local behind = status == "done"
+	if asks[1] then Asks(quest, asks, behind) end
 	Rewards(quest, status)
 	-- Who gives it, who takes it back.
 	local giver, ender = ns.Giver(quest), ns.Ender(quest)
@@ -682,43 +688,42 @@ local function Draw()
 		end
 	end
 	if not (objective or story) then Line("GameTooltipTextSmall", C.soft, quest.seen and L.SEEN_NOTE or L.NO_TEXT, 12) end
-	-- Spoken's speaker (needs Wanderer 1.4.125): hidden unless Spoken has a voice for this quest
-	if voice then
-		voice:ClearAllPoints()
-		voice:SetPoint("BOTTOMRIGHT", voiceRule or content, "TOPRIGHT", 0, 1)
-		if not (voiceRule and voice:Refresh()) then voice:Hide() end
-	end
+	-- Spoken's speaker: hidden unless Spoken has a voice for this quest
+	voice:ClearAllPoints()
+	voice:SetPoint("BOTTOMRIGHT", voiceRule or content, "TOPRIGHT", 0, 1)
+	if not (voiceRule and voice:Refresh()) then voice:Hide() end
 	for index = used.texts + 1, #texts do texts[index]:Hide() end
 	for index = used.rows + 1, #rows do
 		rows[index]:Hide()
 		rows[index].data = nil
 	end
 	for index = used.rules + 1, #rules do rules[index]:Hide() end
-	content:SetHeight(math.max(1, y + 8))
 	-- The quiet line under: everything to the reminders, every item to the shopping list (when they apply).
 	local items = 0
 	for _, ask in ipairs(asks) do if ask.kind == "Item" then items = items + 1 end end
-	sheet.allTodo:SetShown(Todo() and true or false)
-	sheet.allShopping:SetShown(items > 0 and Shopping() ~= nil)
+	local todo, shopping = sheet.allTodo, sheet.allShopping
+	todo:SetShown(not behind)
+	shopping:SetShown(not behind and items > 0 and Shopping() ~= nil)
 	local margin = W.Skin.Margin() + 8
-	-- (side by side when the sheet is wide enough for both, else one over the other)
-	local left, foot = nil, 0
-	for _, button in ipairs({ sheet.allTodo, sheet.allShopping }) do
-		if button:IsShown() then
-			button:ClearAllPoints()
-			if left and left:GetWidth() + 8 + button:GetWidth() <= sheet:GetWidth() - margin * 2 then
-				button:SetPoint("LEFT", left, "RIGHT", 8, 0)
-			else
-				button:SetPoint("BOTTOMLEFT", sheet, "BOTTOMLEFT", margin, margin + foot + (left and 6 or 0))
-				foot = foot + button:GetHeight() + (left and 6 or 0)
-			end
-			left = button
+	-- (the reminders alone, or both: side by side when the sheet is wide enough, else the reminders over the list)
+	local foot = todo:IsShown() and todo:GetHeight() or 0
+	todo:ClearAllPoints()
+	todo:SetPoint("BOTTOMLEFT", sheet, "BOTTOMLEFT", margin, margin)
+	if shopping:IsShown() then
+		shopping:ClearAllPoints()
+		if todo:GetWidth() + 8 + shopping:GetWidth() <= wide then
+			shopping:SetPoint("LEFT", todo, "RIGHT", 8, 0)
+		else
+			shopping:SetPoint("BOTTOMLEFT", sheet, "BOTTOMLEFT", margin, margin)
+			todo:SetPoint("BOTTOMLEFT", sheet, "BOTTOMLEFT", margin, margin + shopping:GetHeight() + 6)
+			foot = foot + 6 + shopping:GetHeight()
 		end
 	end
-	scroll:SetPoint("BOTTOMRIGHT", sheet, "BOTTOMRIGHT", -margin, margin + (left and foot + 10 or 0))
-	scroll:SetVerticalScroll(math.min(scroll:GetVerticalScroll(), math.max(0, content:GetHeight() - scroll:GetHeight())))
-	if bar then bar:Set(content:GetHeight(), scroll:GetHeight(), scroll:GetVerticalScroll()) end
+	scroll:SetPoint("BOTTOMRIGHT", sheet, "BOTTOMRIGHT", -margin, margin + (foot > 0 and foot + 10 or 0))
+	scroll:SetTotal(y + 8, scroll:GetHeight())
 	sheet.asks = asks
+	-- (a line under a still mouse: its actions back)
+	W.Skin.RefreshHover(sheet)
 end
 
 -- The sheet's frame: beside the window, on the side the screen leaves room for (its right first). Room on
@@ -731,12 +736,9 @@ end
 
 -- Its words laid for a width: the content takes it, the texts wrap again (drawn again only when the width changed).
 local function Lay(self, width)
-	local margin = self.margin
-	local wide = math.max(1, math.floor(width - margin * 2 + 0.5))
-	if content and content:GetWidth() ~= wide then
-		content:SetWidth(wide)
-		if sheet and sheet:IsShown() then Draw() end
-	end
+	local before = wide
+	wide = math.max(1, math.floor(width - self.margin * 2 + 0.5))
+	if wide ~= before and sheet and sheet:IsShown() then Draw() end
 end
 
 -- Its pieces, made once (the maker has made the frame and the heading).
@@ -776,8 +778,9 @@ local function Build(frame)
 			Draw()
 		end
 	end, L.ALL_SHOPPING_DESC)
-	-- What it says, scrolled by the wheel.
-	scroll = CreateFrame("ScrollFrame", nil, sheet)
+	-- What it says, scrolled by the wheel. (the bar beside, in the margin: the words keep their width)
+	scroll = W.Skin.Scroller(sheet)
+	content = scroll.canvas
 	-- (the game look: the title unseen, in the bar; the words just under the bar)
 	if sheet.gameArt then
 		scroll:SetPoint("TOPLEFT", sheet, "TOPLEFT", margin, -10)
@@ -785,33 +788,15 @@ local function Build(frame)
 		scroll:SetPoint("TOPLEFT", sheet.title, "BOTTOMLEFT", 0, -10)
 	end
 	scroll:SetPoint("BOTTOMRIGHT", sheet, "BOTTOMRIGHT", -margin, margin + 30)
-	content = CreateFrame("Frame", nil, scroll)
-	content:SetSize(WIDTH - margin * 2, 1)
-	scroll:SetScrollChild(content)
-	-- Spoken reads the quest aloud (a core that has the button: Wanderer 1.4.125).
-	if W.Skin.SpokenButton then
-		voice = W.Skin.SpokenButton(content, function() return shown and shown.id end, 16)
-		sheet.voice = voice
-	end
+	-- Spoken reads the quest aloud.
+	voice = W.Skin.SpokenButton(content, function() return shown and shown.id end, 16)
+	sheet.voice = voice
 	-- The main action (placed under the facts).
 	sheet.main = W.Skin.Button(content, "", function(self)
 		if self.who then Follow(self.who, self.info) end
 	end, "main")
 	sheet.main:SetHeight(28)
 	W.Skin.Tooltip(sheet.main, function(self) return self.tip end)
-	-- (the bar beside, in the margin: the words keep their width)
-	bar = W.Skin.ScrollBar(sheet, function(offset)
-		scroll:SetVerticalScroll(offset)
-		bar:Set(content:GetHeight(), scroll:GetHeight(), offset)
-	end)
-	bar:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", W.Skin.SCROLL_WIDTH, 0)
-	bar:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", W.Skin.SCROLL_WIDTH, 0)
-	scroll:EnableMouseWheel(true)
-	scroll:SetScript("OnMouseWheel", function(self, delta)
-		local most = math.max(0, content:GetHeight() - self:GetHeight())
-		self:SetVerticalScroll(math.max(0, math.min(most, self:GetVerticalScroll() - delta * 40)))
-		bar:Set(content:GetHeight(), self:GetHeight(), self:GetVerticalScroll())
-	end)
 	-- Items the game had not yet: drawn again when they come; what you carry, as it changes.
 	local drawSoon = U.Debounce(0.2, function() if sheet:IsShown() then Draw() end end)
 	sheet:SetScript("OnEvent", function(_, event, itemID, success)
@@ -829,7 +814,7 @@ local function Build(frame)
 	sheet:HookScript("OnHide", function(self)
 		self:UnregisterAllEvents()
 		-- (a creature's card beside it goes with it)
-		local bestiary = Bestiary()
+		local bestiary = ns.Bestiary()
 		if bestiary and bestiary.Hide then bestiary.Hide(self) end
 		-- (the givers on the world map: none faded any more)
 		ns.RefreshMapPins()
@@ -866,7 +851,7 @@ function ns.ShowSheet(quest, window)
 	end
 	local changed = shown ~= quest
 	shown = quest
-	if changed then scroll:SetVerticalScroll(0) end
+	if changed then scroll.offset = 0 end -- (from the top, once drawn)
 	sheet:Open(owner)
 	-- (the givers on the world map: the others step back)
 	if changed then ns.RefreshMapPins() end

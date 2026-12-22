@@ -24,9 +24,8 @@ local LOW_ALPHA = 0.6 -- a giver of lower quests only (an option)
 
 local provider
 
-local function Settings() return W.Settings("quests") end
 local function Wanted()
-	local settings = Settings()
+	local settings = ns.Settings()
 	return settings and settings.mapGivers ~= false
 end
 
@@ -51,8 +50,8 @@ function Pin:OnAcquired(data)
 	local alpha = data.low and LOW_ALPHA or 1
 	-- (a quest's sheet open: the givers of other quests step back)
 	-- (seen only: the sheet goes unseen with the window it is beside, the givers come back whole)
-	local sheet = ns.SheetFrame and ns.SheetFrame()
-	local focus = sheet and sheet:IsVisible() and ns.SheetQuest and ns.SheetQuest()
+	local sheet = ns.SheetFrame()
+	local focus = sheet and sheet:IsVisible() and ns.SheetQuest()
 	if focus then
 		local mine = false
 		for _, quest in ipairs(data.quests) do
@@ -72,7 +71,7 @@ function Pin:OnMouseEnter()
 		lines[#lines + 1] = { ("[%s] %s"):format(quest.questLevel or "?", ns.QuestName(quest)), r, g, b }
 	end
 	-- (a controller has no Shift or Ctrl: its own words)
-	local pad = U.UsingPad and U.UsingPad()
+	local pad = U.UsingPad()
 	lines[#lines + 1] = ns.TipLine(pad and L.MAP_PIN_TIP_PAD or ns.Maps() and L.MAP_PIN_TIP or L.MAP_PIN_TIP_PLAIN, "blue")
 	ns.ShowTip(self, lines)
 end
@@ -106,11 +105,8 @@ local function AfterFight() U.AfterFight("questsPins", ns.RefreshMapPins) end
 
 -- A zone's map (or a town's): yes; a continent, the world, an instance: no.
 local function ZoneMap(map)
-	local info = map and C_Map and Safe(C_Map.GetMapInfo, map)
-	local mapType = type(info) == "table" and Clean(info.mapType)
-	local zone = Enum and Enum.UIMapType and Enum.UIMapType.Zone or 3
-	local micro = Enum and Enum.UIMapType and Enum.UIMapType.Micro or 5
-	return mapType == zone or mapType == micro
+	local kind = U.MapKind(map)
+	return kind == U.MAP_TYPES.zone or kind == U.MAP_TYPES.micro
 end
 
 local function Provider()
@@ -125,9 +121,8 @@ local function Provider()
 		if InCombatLockdown() then return AfterFight() end
 		local map = Clean(Safe(self:GetMap().GetMapID, self:GetMap()))
 		if not ZoneMap(map) then return end
-		local settings = Settings()
 		ns.ReadYou()
-		for _, giver in ipairs(ns.GiversOn(map, settings and settings.mapLow)) do
+		for _, giver in ipairs(ns.GiversOn(map, ns.Settings().mapLow)) do
 			self:GetMap():AcquirePin(TEMPLATE, giver)
 		end
 	end

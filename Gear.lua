@@ -11,11 +11,12 @@ local U = W.Util
 local Skin = W.Skin
 local ItemClick = ns.ItemClick
 
-local ROW = rawget(Skin, "ROW") and Skin.ROW.normal or 34 -- (read raw: an older Wanderer has none)
 local SIDE_GAP = 30
 local TITLE = 22 -- (a sheet's title, above its slots)
 local ROW_LEAST, ROW_MOST = 30, 70 -- (a slot's height, as the window gives room)
 local NOTE = 16 -- (the note at the foot)
+local TWO_LINES = 46 -- (a slot's height from which its item's name may take two lines above its quest)
+local WAIT_MOST = 5 -- (seconds: a reward the game never answers for, the sheet drawn without it)
 -- The slots as on the character sheet: two columns (the game's slot ids, Data.lua's groups).
 local COLUMNS = {
 	{ { 1, "head" }, { 2, "neck" }, { 3, "shoulder" }, { 15, "back" }, { 5, "chest" }, { 9, "wrist" }, { 10, "hand" },
@@ -50,8 +51,8 @@ end
 -- One slot's square: its item's icon in its quality's edge, its name, a line under it.
 local function Slot(parent)
 	local slot = CreateFrame("Button", nil, parent)
-	slot:SetHeight(ROW - 2)
-	slot.icon = Skin.Icon(slot, ROW - 6)
+	slot:SetHeight(Skin.ROW.normal - 2)
+	slot.icon = Skin.Icon(slot, Skin.ROW.normal - 6)
 	slot.icon:SetPoint("LEFT")
 	slot.name = Skin.Text(slot, "GameFontHighlightSmall", "text")
 	slot.name:SetPoint("TOPLEFT", slot.icon, "TOPRIGHT", 7, -2)
@@ -100,10 +101,9 @@ local function Sheet(parent, title, width)
 		line.stat = stat
 		sheet.stats[index] = line
 	end
-	-- Its pieces placed for a width and a row's height (again when the window changes): the characteristics on three
-	-- columns, two when the sheet is narrow.
-	function sheet:Resize(newWidth, rowHeight)
-		rowHeight = rowHeight or ROW
+	-- Its pieces placed for a width and a row's height (again when the window changes), its characteristics on
+	-- "across" columns.
+	function sheet:Resize(newWidth, rowHeight, across)
 		self.width, self.row = newWidth, rowHeight
 		self:SetWidth(newWidth)
 		local column = (newWidth - 12) / 2
@@ -114,12 +114,12 @@ local function Sheet(parent, title, width)
 			slot:SetWidth(column)
 			slot:ClearAllPoints()
 			slot:SetPoint("TOPLEFT", self, "TOPLEFT", (slot.column - 1) * (column + 12), -(TITLE + (rows[slot.column] - 1) * rowHeight))
+			-- (a long name on two lines where nothing is said under it, or where the slot is tall enough)
+			local two = (slot.under:GetText() or "") == "" or rowHeight - 2 >= TWO_LINES * math.max(1, Skin.TextScale())
+			slot.name:SetWordWrap(two)
+			slot.name:SetMaxLines(two and 2 or 1)
 		end
 		local top = -(TITLE + #COLUMNS[1] * rowHeight + 8)
-		-- (three columns when the longest line fits in one, else two)
-		local need = 0
-		for _, line in ipairs(self.stats) do need = math.max(need, U.Measure(line, "GetStringWidth", 0)) end
-		local across = newWidth / 3 - 6 >= need and 3 or 2
 		self.line = self.line or 16
 		for index, line in ipairs(self.stats) do
 			line:ClearAllPoints()
@@ -129,7 +129,7 @@ local function Sheet(parent, title, width)
 			line:SetWordWrap(false)
 		end
 	end
-	sheet:Resize(width)
+	sheet:Resize(width, Skin.ROW.normal, 3)
 	return sheet
 end
 
@@ -137,7 +137,7 @@ end
 -- you play.
 local function Best()
 	local best = {}
-	if not (W.PlayChoice and W.PlayChoice()) then return best end
+	if not W.PlayChoice() then return best end
 	for _, place in ipairs(ns.Places("gear")) do
 		local list = {}
 		for _, id in ipairs(ns.GearQuestIds(place.id)) do
@@ -175,17 +175,32 @@ local function Fill(slot, link, under, chosen)
 	slot.mark:SetShown(chosen or false)
 end
 
+-- Some rewards still come from the game: said, rather than "no better piece" before they are read.
+local function Waiting()
+	if not ns.GearWaiting() then
+		view.since = nil
+		return false
+	end
+	if not view.since then
+		view.since = GetTime()
+		C_Timer.After(WAIT_MOST, function() if view.since and view:IsShown() then ns.DrawGear() end end)
+	end
+	return GetTime() - view.since < WAIT_MOST
+end
+
 function ns.DrawGear()
 	if not view then return end
-	view.chosen = W.PlayChoice and W.PlayChoice() ~= nil
+	view.chosen = W.PlayChoice() ~= nil
 	view.play:Refresh()
 	-- (Wanderer's comparison turned off: nothing is judged, said so)
-	local compared = W.ComparisonOn and W.ComparisonOn()
+	local compared = W.ComparisonOn()
 	if not compared then view.chosen = false end
 	view.pick:SetText(compared and L.GEAR_PICK or L.GEAR_COMPARE_OFF)
 	view.pick:SetShown(not view.chosen)
-	for _, slot in ipairs(view.quests.slots) do slot:SetShown(view.chosen) end
-	for _, line in ipairs(view.quests.stats) do line:SetShown(view.chosen) end
+	view.judged = view.chosen and not Waiting()
+	if view.chosen and not view.judged then view.loading:Start(L.LOADING_REWARDS) else view.loading:Stop() end
+	for _, slot in ipairs(view.quests.slots) do slot:SetShown(view.judged) end
+	for _, line in ipairs(view.quests.stats) do line:SetShown(view.judged) end
 	local now = Current()
 	local projected = {}
 	for key, value in pairs(now) do projected[key] = value end
@@ -250,6 +265,9 @@ function ns.GearView(parent, width)
 	view.pick:SetPoint("TOPLEFT", view.quests, "TOPLEFT", 0, -40)
 	view.pick:SetWidth(half)
 	view.pick:SetJustifyH("LEFT")
+	view.loading = Skin.Loading(view.quests)
+	view.loading:SetPoint("TOP", view.quests, "TOP", 0, -60)
+	view:SetScript("OnHide", function(self) self.since = nil end)
 	-- (taller: the slots take the room, up to a roomy row)
 	function view:Resize(newWidth, height)
 		self.width, self.height = newWidth, height
@@ -257,14 +275,22 @@ function ns.GearView(parent, width)
 		-- (the characteristics' lines as tall as their words; three of them at most, then the note)
 		local line = math.max(16, math.floor(U.Measure(self.worn.stats[1], "GetStringHeight", 12) + 4))
 		self.worn.line, self.quests.line = line, line
-		local row = height and Skin.Within(math.floor((height - 36 - TITLE - 8 - 3 * line - math.max(NOTE, U.Measure(self.note, "GetStringHeight", 12) + 6)) / #COLUMNS[1]), math.max(ROW_LEAST, 2 * (line - 4) + 10), ROW_MOST) or ROW
-		self.worn:Resize(part, row)
-		self.quests:Resize(part, row)
+		local row = height and Skin.Within(math.floor((height - 36 - TITLE - 8 - 3 * line - math.max(NOTE, U.Measure(self.note, "GetStringHeight", 12) + 6)) / #COLUMNS[1]), math.max(ROW_LEAST, 2 * (line - 4) + 10), ROW_MOST) or Skin.ROW.normal
+		-- (the characteristics read across from one sheet to the other: the same columns on both, three when the longest
+		-- line fits in one, else two)
+		local need = 0
+		for _, sheet in ipairs({ self.worn, self.judged and self.quests or nil }) do
+			for _, stat in ipairs(sheet.stats) do need = math.max(need, U.Measure(stat, "GetStringWidth", 0)) end
+		end
+		local across = part / 3 - 6 >= need and 3 or 2
+		self.worn:Resize(part, row, across)
+		self.quests:Resize(part, row, across)
 		self.pick:SetWidth(part)
+		self.loading:SetWidth(math.min(280, part))
 	end
 	local rule = Skin.Rule(view, true, 0.2)
 	-- (the game look: no line between the two sheets, the game draws none)
-	if Skin.GameWindows and Skin.GameWindows() then rule:SetAlpha(0) end
+	if Skin.GameWindows() then rule:SetAlpha(0) end
 	rule:SetPoint("TOPLEFT", view.worn, "TOPRIGHT", SIDE_GAP / 2, 0)
 	rule:SetPoint("BOTTOM", view, "BOTTOM")
 	-- A click on a piece: its quest's sheet.

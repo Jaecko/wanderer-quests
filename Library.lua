@@ -12,7 +12,6 @@ local U = W.Util
 local Skin = W.Skin
 local Safe, Clean = U.Safe, U.Clean
 
-local ROW = rawget(Skin, "ROW") and Skin.ROW.compact or 24 -- (read raw: an older Wanderer has none)
 local MAX_ROWS = 40
 local ICON = "Interface\\Icons\\INV_Misc_Book_07"
 
@@ -124,16 +123,19 @@ local function BookMenu(owner, entry)
 	-- (the step tied to its quest only when Quests can show it: a library's quest is not in its lists, and Wanderer
 	-- Maps' "Open the quest" would then only say so; its name says the book)
 	local info = ns.PlaceOf(entry.book.quest) and { quest = entry.book.quest } or nil
+	-- (several places: each line says which, a wider card for it)
+	local several = #entry.book.at > 1
 	for _, at in ipairs(entry.book.at) do
 		local where = L.WHERE:format(MapName(at[1]), at[2], at[3])
-		choices[#choices + 1] = { text = maps and L.GO_THERE or L.LIBRARY_PIN, glyph = "chevron", hint = where,
+		local right = several and MapName(at[1]) or nil
+		choices[#choices + 1] = { text = maps and L.GO_THERE or L.LIBRARY_PIN, glyph = "chevron", hint = where, right = right,
 			onClick = function() ns.GoOrSay(at[1], at[2], at[3], entry.name) end }
 		if maps and maps.AddStep then
-			choices[#choices + 1] = { text = L.TO_ROUTE, glyph = "plus", hint = where,
+			choices[#choices + 1] = { text = L.TO_ROUTE, glyph = "plus", hint = where, right = right,
 				onClick = function() ns.SayToRoute({ map = at[1], x = at[2], y = at[3], name = entry.name }, info) end }
 		end
 	end
-	Skin.ActionCard(owner, { title = entry.name, rows = choices, atCursor = true })
+	Skin.ActionCard(owner, { title = entry.name, rows = choices, atCursor = true, width = several and 320 or nil })
 end
 
 -- On top: how many handed in, the next reward.
@@ -176,14 +178,13 @@ function ns.DrawLibrary()
 			entry.color = entry.state == "done" and ns.STATUS_COLORS.closed or entry.state == "soon" and Skin.COLORS.muted or nil
 			local where = MapName(map) .. (book.at[2] and (" / " .. MapName(book.at[2][1])) or "")
 			local chip = CHIPS[entry.state]
-			-- (hovered: who takes it, where it lies)
+			-- (hovered: its level, who takes it, where it lies)
 			local to = entry.state ~= "done" and HandIn(book)
-			entry.tip = { entry.name, to and HandText(to) or nil }
+			entry.tip = { entry.name, L.LEVEL:format(book.level), to and HandText(to) or nil }
 			if book.unsure then entry.tip[#entry.tip + 1] = L.LIBRARY_UNSURE end
 			row:Fill(entry, false, {
-				zone = Skin.Colorize(where, "label"),
+				zone = (book.unsure and Skin.Colorize(L.LIBRARY_UNSURE, "muted") .. U.SEPARATOR or "") .. Skin.Colorize(where, "label"),
 				level = Skin.Colorize(tostring(book.level), "muted"),
-				sure = book.unsure and Skin.Colorize(L.LIBRARY_UNSURE, "muted") or "",
 			}, chip and L[chip[1]] or nil, chip and chip[2] or nil)
 		else
 			row:Fill(nil)
@@ -220,14 +221,14 @@ function ns.LibraryView(parent, width)
 	view.summary:SetJustifyH("LEFT")
 	view.librarian = Skin.Button(view, L.LIBRARY_LIBRARIAN, Librarian)
 	view.librarian:SetHeight(24)
-	view.librarian:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, -4)
 	Skin.Tooltip(view.librarian, L.LIBRARY_LIBRARIAN_DESC)
-	view.route = Skin.Button(view, L.LIBRARY_ROUTE, BooksRoute)
-	view.route:SetHeight(24)
-	view.route:SetPoint("RIGHT", view.librarian, "LEFT", -6, 0)
+	-- (the main action, as the route of the other tabs' quests)
+	view.route = Skin.Button(view, L.LIBRARY_ROUTE, BooksRoute, "main")
+	view.route:SetHeight(28)
+	view.route:SetPoint("TOPRIGHT")
 	Skin.Tooltip(view.route, L.LIBRARY_ROUTE_DESC)
 	list = Skin.Table(view, {
-		width = width, rows = MAX_ROWS, rowHeight = ROW, titles = false, icon = true,
+		width = width, rows = MAX_ROWS, rowHeight = Skin.ROW.compact, titles = false, icon = true, nameMost = 400,
 		onClick = function(entry, mouse)
 			if mouse == "RightButton" then
 				for _, row in ipairs(list.rows) do
@@ -239,7 +240,7 @@ function ns.LibraryView(parent, width)
 		end,
 		onDraw = ns.DrawLibrary,
 		padRight = true, padRightWord = "MORE", -- (its right click: the book's choices)
-		columns = { { key = "sure", width = 110, drop = 1 }, { key = "zone", width = 230, grow = 1 }, { key = "level", width = 40, justify = "RIGHT" },
+		columns = { { key = "zone", width = 230, grow = 1 }, { key = "level", width = 40, justify = "RIGHT" },
 			{ key = "pad", width = Skin.ROW_MORE } },
 	})
 	list:SetPoint("RIGHT", view, "RIGHT", 0, 0)
@@ -247,6 +248,12 @@ function ns.LibraryView(parent, width)
 	-- Its summary beside the buttons when it fits there; else under them, on its own lines (and the list lower).
 	function view:Place()
 		local across = self.width
+		self.librarian:ClearAllPoints()
+		if self.route:IsShown() then
+			self.librarian:SetPoint("RIGHT", self.route, "LEFT", -6, 0)
+		else
+			self.librarian:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, -4)
+		end
 		local buttons = view.librarian:GetWidth() + (view.route:IsShown() and view.route:GetWidth() + 6 or 0)
 		local room = across - buttons - 10
 		view.summary:ClearAllPoints()

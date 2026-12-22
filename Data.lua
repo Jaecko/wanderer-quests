@@ -10,6 +10,12 @@ local W = Wanderer
 local U = W.Util
 local Safe, Clean = U.Safe, U.Clean
 
+-- The addon's switch, the family's way. (empty with an older Wanderer: Wanderer Quests then stays asleep)
+local kit = W.ExtensionKit and W.ExtensionKit("quests", { ADDON = ns.L.QUESTS }) or {}
+ns.SayOff = kit.SayOff
+-- Its settings; nil when Wanderer or Wanderer Quests is off.
+function ns.Settings() return kit.On and kit.On() and kit.Settings() or nil end
+
 -- An item's modified click, the game's way: Shift links it, Ctrl tries it on; true when handled (the sheet, the
 -- gear, the tracker share it).
 ns.ItemClick = U.ItemClick
@@ -82,7 +88,9 @@ local EMPTY = {} -- (shared, never written)
 local quests = {}
 function ns.Quest(id)
 	if quests[id] ~= nil then return quests[id] or nil end
-	local row = ns.QUESTS and ns.QUESTS[id]
+	-- (the data not read yet: nothing kept, it may know the quest)
+	if not ns.QUESTS then return ns.SeenQuest and ns.SeenQuest(id) or nil end
+	local row = ns.QUESTS[id]
 	if not row then
 		-- (one of Forever's own, seen in the game: made from what it showed)
 		quests[id] = ns.SeenQuest and ns.SeenQuest(id) or false
@@ -101,7 +109,7 @@ end
 local OLD_WORLD = 10000
 local FOREVER_MARK = " |TInterface\\AddOns\\WandererQuests\\Media\\Forever:%d:%d:0:0:64:64:0:64:14:50|t"
 function ns.IsForever(id)
-	local settings = W.Settings and W.Settings("quests")
+	local settings = ns.Settings()
 	return type(id) == "number" and id >= OLD_WORLD and settings ~= nil and settings.foreverSign ~= false
 end
 function ns.ForeverMark(id, size)
@@ -110,19 +118,12 @@ function ns.ForeverMark(id, size)
 	return FOREVER_MARK:format(math.floor(size * 0.56 + 0.5), size)
 end
 
--- A quest's name in your language: the game's when it knows it (kept once given), else the data's.
--- A quest's link put in the chat's box, as Shift and a click does in the game's log (never sent: yours to send);
--- the game's own link when it gives one, else one made the game's way. False when no box opens.
+-- A quest's link put in the chat's box, as Shift and a click does in the game's log (never sent: yours to send).
+-- False when no box opens.
 function ns.LinkQuest(quest)
 	if type(quest) ~= "table" or not quest.id then return false end
-	local link = _G.GetQuestLink and Clean(Safe(_G.GetQuestLink, quest.id))
-	if not link and C_QuestLog and C_QuestLog.GetQuestLink then link = Clean(Safe(C_QuestLog.GetQuestLink, quest.id)) end
-	if type(link) ~= "string" or link == "" then
-		local known = ns.Quest(quest.id) or quest
-		local name = (known.name and ns.QuestName(known)) or quest.title or "?"
-		link = ("|cffffff00|Hquest:%d:%d|h[%s]|h|r"):format(quest.id, tonumber(known.questLevel or quest.level) or -1, name)
-	end
-	return U.ChatInsert(link)
+	local known = ns.Quest(quest.id) or quest
+	return U.ChatInsert(U.QuestLink(quest.id, known.name and ns.QuestName(known) or quest.title, known.questLevel or quest.level))
 end
 
 -- The chat's box open now (Shift and a click then links, as in the game's own lists).
@@ -133,6 +134,7 @@ function ns.Writing()
 	return type(box) == "table" and box.IsShown and box:IsShown() and true or false
 end
 
+-- A quest's name in your language: the game's when it knows it (kept once given), else the data's.
 function ns.QuestName(quest)
 	if not quest.title and C_QuestLog then quest.title = Clean(Safe(C_QuestLog.GetTitleForQuestID, quest.id)) end
 	return quest.title or quest.name or ("#" .. quest.id)
@@ -321,14 +323,11 @@ end
 -- and the list of those quests: nothing on a continent (too many to read).
 function ns.ObjectivesOn(map)
 	local marks, log = {}, C_QuestLog
-	if not (ns.HasData() and map and log and log.GetNumQuestLogEntries and log.GetInfo) then return marks end
-	local count = Clean(Safe(log.GetNumQuestLogEntries)) or 0
+	if not (ns.HasData() and map and log) then return marks end
 	local drops = Drops()
 	local data = Spawns()
-	for index = 1, count do
-		local info = Safe(log.GetInfo, index)
-		local id = type(info) == "table" and not Clean(info.isHeader) and Clean(info.questID)
-		local quest = id and ns.Quest(id)
+	U.EachLogQuest(function(id, info)
+		local quest = ns.Quest(id)
 		if quest and quest.row and #marks < MOST_MARKS then
 			local title = Clean(info.title) or ns.QuestName(quest)
 			if Clean(Safe(log.IsComplete, id)) then
@@ -375,7 +374,7 @@ function ns.ObjectivesOn(map)
 				if cut then for at = first, #marks do marks[at].partial = true end end
 			end
 		end
-	end
+	end)
 	return marks
 end
 
@@ -520,29 +519,20 @@ end
 
 -- Every quest of your log.
 function ns.LearnAllLog()
-	local log = C_QuestLog
-	if not (log and log.GetNumQuestLogEntries and log.GetInfo) then return end
-	for index = 1, Clean(Safe(log.GetNumQuestLogEntries)) or 0 do
-		local info = Safe(log.GetInfo, index)
-		local id = type(info) == "table" and not Clean(info.isHeader) and Clean(info.questID)
-		if id then ns.LearnLog(id) end
-	end
+	U.EachLogQuest(function(id) ns.LearnLog(id) end)
 end
 
 -- The quests of your log done in a dungeon or raid: { area -> { quest ids } } (for Wanderer Guilds's sharing).
 function ns.DungeonQuests()
 	local out = {}
-	local log = C_QuestLog
-	if not (ns.DUNGEONS and log and log.GetNumQuestLogEntries and log.GetInfo) then return out end
-	for index = 1, Clean(Safe(log.GetNumQuestLogEntries)) or 0 do
-		local info = Safe(log.GetInfo, index)
-		local id = type(info) == "table" and not Clean(info.isHeader) and Clean(info.questID)
-		local quest = id and ns.Quest(id)
+	if not ns.HasData() then return out end
+	U.EachLogQuest(function(id)
+		local quest = ns.Quest(id)
 		if quest and quest.zone and ns.DUNGEONS[quest.zone] then
 			out[quest.zone] = out[quest.zone] or {}
 			table.insert(out[quest.zone], id)
 		end
-	end
+	end)
 	return out
 end
 
@@ -576,7 +566,7 @@ local function Offers()
 	if all == offeredAll and offeredMine and type(all) == "table" then return offeredMine end
 	all = type(all) == "table" and all or {}
 	WandererQuestsDB.offered = all
-	local key = W.CharacterKey and W.CharacterKey() or "?"
+	local key = W.CharacterKey()
 	all[key] = type(all[key]) == "table" and all[key] or {}
 	offeredAll, offeredMine = all, all[key]
 	return offeredMine
@@ -595,7 +585,7 @@ local function NotOffers()
 	if all == notAll and notMine and type(all) == "table" then return notMine end
 	all = type(all) == "table" and all or {}
 	WandererQuestsDB.notOffered = all
-	local key = W.CharacterKey and W.CharacterKey() or "?"
+	local key = W.CharacterKey()
 	all[key] = type(all[key]) == "table" and all[key] or {}
 	notAll, notMine = all, all[key]
 	return notMine
@@ -721,6 +711,8 @@ function ns.AskItem(id)
 	return true
 end
 function ns.ItemRefused(id) return refused[id] == true end
+-- (the window closed: what comes now is not heard, so asked again the next time)
+function ns.ForgetAwaited() awaited = {} end
 
 -- An item's name for a screen: the game's, else the one Wanderer kept, else "..." while it comes; never its number.
 -- (asked here too: its arrival draws the window again, see ns.Awaited)
@@ -728,8 +720,7 @@ function ns.ItemLabel(id, redraw)
 	local name = U.ItemName(id)
 	if name then return name, true end
 	ns.AskItem(id)
-	if U.ItemLabel then return U.ItemLabel(id, redraw) end
-	return "...", false
+	return U.ItemLabel(id, redraw)
 end
 
 -- What it gives: { choice = { items, one of them yours }, given = { items }, money (copper), seen (as the game
@@ -754,7 +745,6 @@ end
 -- One of its rewards better for you (Wanderer's comparison, for your branch): true, false, or nil while the
 -- game is still fetching one of them.
 function ns.RewardUpgrade(quest)
-	if not W.IsUpgrade then return false end
 	local rewards = ns.Rewards(quest)
 	local waiting = false
 	for _, list in ipairs({ rewards.choice, rewards.given }) do
@@ -944,9 +934,21 @@ local function GiverKey(quest)
 	return who and who.kind and who.id and (who.kind .. ":" .. tostring(who.id)) or nil
 end
 
+-- A quest comes before another in its chain, however far (seen: the quests looked at already).
+local function Leads(id, quest, seen)
+	for _, earlier in ipairs(quest and quest.before or EMPTY) do
+		if earlier == id then return true end
+		if not seen[earlier] then
+			seen[earlier] = true
+			if Leads(id, ns.Quest(earlier), seen) then return true end
+		end
+	end
+	return false
+end
+
 -- Taken already under another number: the same quest Forever gives with an id of its own, or the same quest
 -- for another race from the same giver (one of them yours). Same name and same giver: taken or done, the
--- other is not offered again.
+-- other is not offered again; two steps of one chain are no twins (The Defias Brotherhood keeps its name).
 local function TwinTaken(quest)
 	local name = quest.name or quest.title
 	local list = name and Twins()[name]
@@ -956,7 +958,7 @@ local function TwinTaken(quest)
 		if other ~= quest.id and (Done(other) or InLog(other)) then
 			giver = giver or GiverKey(quest) or false
 			local twin = ns.Quest(other)
-			if giver and twin and GiverKey(twin) == giver then return true end
+			if giver and twin and GiverKey(twin) == giver and not Leads(other, quest, {}) and not Leads(quest.id, twin, {}) then return true end
 		end
 	end
 	return false
@@ -966,15 +968,11 @@ end
 local function BusyGivers()
 	if busy then return busy end
 	busy = {}
-	local log = C_QuestLog
-	if not (log and log.GetNumQuestLogEntries and log.GetInfo) then return busy end
-	for index = 1, Clean(Safe(log.GetNumQuestLogEntries)) or 0 do
-		local info = Safe(log.GetInfo, index)
-		local id = type(info) == "table" and not Clean(info.isHeader) and Clean(info.questID)
-		local quest = id and ns.Quest(id)
+	U.EachLogQuest(function(id)
+		local quest = ns.Quest(id)
 		local key = quest and GiverKey(quest)
 		if key then busy[key] = true end
-	end
+	end)
 	return busy
 end
 
@@ -1393,6 +1391,14 @@ function ns.Maps()
 	return found
 end
 
+-- Wanderer Bestiary, when it is there and on; with someone: only when it knows that creature.
+function ns.Bestiary(who)
+	local found = _G.WandererBestiary
+	if type(found) ~= "table" or not found.Show or (found.IsOn and not found.IsOn()) then return nil end
+	if who and not (who.kind == "Npc" and who.id and found.Known(who.id)) then return nil end
+	return found
+end
+
 -- The game's map of an area (nil when none is found).
 function ns.MapOf(area) return area and MapOfArea(area) or nil end
 
@@ -1409,13 +1415,16 @@ local function Places(list, extra)
 	return places
 end
 
+-- (nothing kept while the data cannot be read)
 local dungeons, zones
 function ns.Dungeons()
+	if not ns.HasData() then return EMPTY end
 	dungeons = dungeons or Places(ns.DUNGEONS, function(place, entry) place.zone, place.raid = entry.zone, entry.raid or false end)
 	return dungeons
 end
 
 function ns.Zones()
+	if not ns.HasData() then return EMPTY end
 	zones = zones or Places(ns.ZONES)
 	return zones
 end
@@ -1542,13 +1551,13 @@ for _, slot in ipairs(GEAR_SLOTS) do
 	for _, equip in ipairs(slot[2]) do SLOT_OF[equip] = slot[1] end
 end
 
-local gear -- { places, ids = slot -> quest ids, gain = quest id -> { gain, link } }
+local gear -- { places, ids = slot -> quest ids, gain = quest id -> { gain, link }, coming = item ids }
 function ns.ForgetGear() gear = nil end
 
 local function Gear()
 	if gear then return gear end
-	gear = { places = {}, ids = {}, gain = {} }
-	if not (W.PlayChoice and W.PlayChoice()) then return gear end
+	gear = { places = {}, ids = {}, gain = {}, coming = {} }
+	if not W.PlayChoice() then return gear end
 	local level = ns.YourLevel()
 	for id, row in pairs(ns.QUESTS or EMPTY) do
 		local questLevel = row.lvl or 0
@@ -1560,7 +1569,8 @@ local function Gear()
 				local best
 				for _, list in ipairs({ rewards.choice, rewards.given }) do
 					for _, item in ipairs(list) do
-						local gain = item.link and W.UpgradeGain and W.UpgradeGain(item.link)
+						if not item.link then gear.coming[#gear.coming + 1] = item.id end
+						local gain = item.link and W.UpgradeGain(item.link)
 						if gain and (not best or gain > best.gain) then best = { gain = gain, link = item.link } end
 					end
 				end
@@ -1582,6 +1592,14 @@ local function Gear()
 		table.sort(ids, function(a, b) return gear.gain[a].gain > gear.gain[b].gain end)
 	end
 	return gear
+end
+
+-- Some of the rewards to judge are still on their way from the game.
+function ns.GearWaiting()
+	for _, id in ipairs(Gear().coming) do
+		if awaited[id] then return true end
+	end
+	return false
 end
 
 -- How much better a quest's best reward is for you (and its link), when it is.
@@ -1677,7 +1695,7 @@ local function SeenQuests()
 	for id, record in pairs(Offers()) do
 		if type(record) == "table" then Add(id, record.npc, record.kind, record) end
 	end
-	local book = W.QuestOffers and W.QuestOffers()
+	local book = W.QuestOffers()
 	for npc, entry in pairs(type(book) == "table" and book or EMPTY) do
 		local offers = type(entry) == "table" and entry.offers
 		-- (an object's id may be an NPC's too: a giver of unknown kind placed only when the data knows it as an NPC
@@ -1750,17 +1768,17 @@ local function QuestIds(place, kind)
 	return ns.Index()[place] or EMPTY
 end
 
--- The quests for you whose name holds the words (folded by Fold), each once, with its place's name (your class's
+-- The quests for you whose name holds the words (folded, U.Fold), each once, with its place's name (your class's
 -- bands, the dungeons, the zones, in that order; each place's own quests only), at most "most": { quest, depth,
 -- dungeon, status, place } as the tree's nodes.
-function ns.Search(needle, Fold, most)
+function ns.Search(needle, most)
 	local found, list = {}, {}
 	for _, tab in ipairs({ "class", "dungeons", "zones" }) do
 		for _, place in ipairs(ns.Places(tab)) do
 			for _, id in ipairs(QuestIds(place.id, tab)) do
 				if #list >= most then return list end
 				local quest = ns.Quest(id)
-				if quest and not found[id] and ns.ForYou(quest) and Fold(ns.QuestName(quest)):find(needle, 1, true) then
+				if quest and not found[id] and ns.ForYou(quest) and U.Matches(ns.QuestName(quest), needle, true) then
 					found[id] = true
 					list[#list + 1] = { quest = quest, depth = 0, dungeon = true, status = ns.Status(quest), place = place.name }
 				end
