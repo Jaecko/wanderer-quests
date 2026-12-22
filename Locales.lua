@@ -5,7 +5,7 @@ local _, ns = ...
 
 local LOCALES = {
 	enUS = {
-		NEEDS_WANDERER = "Quests needs a newer Wanderer (1.4.241 or later): update it.",
+		NEEDS_WANDERER = "Quests needs a newer Wanderer (1.4.243 or later): update it.",
 		STATUS_DONE = "Done",
 		STATUS_ACTIVE = "In your log",
 		STATUS_AVAILABLE = "To take",
@@ -239,6 +239,12 @@ local LOCALES = {
 		ENABLE_DESC = "The quests' window and sheets, your list on the screen, the givers on the map, where the items they ask for come from. Off, the game's own list comes back and nothing else shows.",
 		NO_PLACE = "No quest here for your character.",
 		LOADING_REWARDS = "Reading the rewards",
+		NEXT_FROM = "Quest, %s",
+		NEXT_READY = "Ready to hand in",
+		NEXT_DOING = "Under way, objectives: %d of %d",
+		NEXT_OUTING = "Your quest is already under way",
+		NEXT_OPEN = "Open the quest",
+		NEXT_OPEN_DESC = "Its sheet in Wanderer Quests.",
 	},
 }
 -- The client's language comes in its own file, loaded after this one (Locales/<code>.lua).

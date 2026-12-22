@@ -407,7 +407,7 @@ end
 
 -- The one thing to do now: to the giver (to take), to the objective (in your log), to hand it in (ready);
 -- nothing for a quest behind you. Its words, who, why, its sentence.
-local function MainAction(quest, status, asks)
+function ns.MainAction(quest, status, asks)
 	if status == "available" then
 		local giver = ns.Giver(quest)
 		if giver and giver.x then return L.GO_GIVER, giver, Why(quest, "take"), L.GO_GIVER_DESC end
@@ -468,7 +468,7 @@ local function Facts(quest, status, asks)
 	end
 	Ready(quest, status, asks)
 	-- The main action.
-	local words, who, info, tip = MainAction(quest, status, asks)
+	local words, who, info, tip = ns.MainAction(quest, status, asks)
 	sheet.main.who, sheet.main.info, sheet.main.tip = who, info, tip
 	sheet.main:SetShown(words ~= nil)
 	if words then

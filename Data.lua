@@ -742,6 +742,15 @@ function ns.Rewards(quest)
 	return { choice = Items(row.rc or EMPTY), given = Items(row.rg or EMPTY), money = row.m or 0, seen = seen ~= nil }
 end
 
+-- What it gives, the items' ids only (nothing asked of the game).
+function ns.RewardIds(quest)
+	local row, ids = Seen()[quest.id] or quest.row or EMPTY, {}
+	for _, list in ipairs({ row.rc or EMPTY, row.rg or EMPTY }) do
+		for index = 1, #list, 2 do ids[#ids + 1] = list[index] end
+	end
+	return ids
+end
+
 -- One of its rewards better for you (Wanderer's comparison, for your branch): true, false, or nil while the
 -- game is still fetching one of them.
 function ns.RewardUpgrade(quest)
@@ -1554,40 +1563,45 @@ end
 local gear -- { places, ids = slot -> quest ids, gain = quest id -> { gain, link }, coming = item ids }
 function ns.ForgetGear() gear = nil end
 
+-- The quests that give something, for you, not behind you, of a level between these two: fn(quest, status) for each.
+function ns.EachRewardingQuest(from, to, fn)
+	for id, row in pairs(ns.QUESTS or EMPTY) do
+		local questLevel = row.lvl or 0
+		if (row.rc or row.rg) and questLevel <= to and questLevel >= from then
+			local quest = ns.Quest(id)
+			local status = ns.ForYou(quest) and ns.Status(quest)
+			if status and status ~= "done" and status ~= "passed" and status ~= "closed" then fn(quest, status) end
+		end
+	end
+end
+
 local function Gear()
 	if gear then return gear end
 	gear = { places = {}, ids = {}, gain = {}, coming = {} }
 	if not W.PlayChoice() then return gear end
 	local level = ns.YourLevel()
-	for id, row in pairs(ns.QUESTS or EMPTY) do
-		local questLevel = row.lvl or 0
-		if (row.rc or row.rg) and questLevel <= level + GEAR_ABOVE and questLevel >= level - GEAR_BELOW then
-			local quest = ns.Quest(id)
-			local status = ns.ForYou(quest) and ns.Status(quest)
-			if status and status ~= "done" and status ~= "passed" and status ~= "closed" then
-				local rewards = ns.Rewards(quest)
-				local best
-				for _, list in ipairs({ rewards.choice, rewards.given }) do
-					for _, item in ipairs(list) do
-						if not item.link then gear.coming[#gear.coming + 1] = item.id end
-						local gain = item.link and W.UpgradeGain(item.link)
-						if gain and (not best or gain > best.gain) then best = { gain = gain, link = item.link } end
-					end
-				end
-				local equip = best and select(4, U.ItemInstant(best.link))
-				local slot = equip and SLOT_OF[U.Clean(equip)]
-				if slot then
-					best.slot = slot
-					gear.gain[id] = best
-					if not gear.ids[slot] then
-						gear.ids[slot] = {}
-						gear.places[#gear.places + 1] = { id = slot }
-					end
-					table.insert(gear.ids[slot], id)
-				end
+	ns.EachRewardingQuest(level - GEAR_BELOW, level + GEAR_ABOVE, function(quest)
+		local id, rewards = quest.id, ns.Rewards(quest)
+		local best
+		for _, list in ipairs({ rewards.choice, rewards.given }) do
+			for _, item in ipairs(list) do
+				if not item.link then gear.coming[#gear.coming + 1] = item.id end
+				local gain = item.link and W.UpgradeGain(item.link)
+				if gain and (not best or gain > best.gain) then best = { gain = gain, link = item.link } end
 			end
 		end
-	end
+		local equip = best and select(4, U.ItemInstant(best.link))
+		local slot = equip and SLOT_OF[U.Clean(equip)]
+		if slot then
+			best.slot = slot
+			gear.gain[id] = best
+			if not gear.ids[slot] then
+				gear.ids[slot] = {}
+				gear.places[#gear.places + 1] = { id = slot }
+			end
+			table.insert(gear.ids[slot], id)
+		end
+	end)
 	for _, ids in pairs(gear.ids) do
 		table.sort(ids, function(a, b) return gear.gain[a].gain > gear.gain[b].gain end)
 	end

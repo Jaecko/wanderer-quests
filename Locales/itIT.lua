@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: Italiano.
 ns.LOCALES.itIT = {
-		NEEDS_WANDERER = "Quests ha bisogno di un Wanderer più recente (1.4.241 o successivo): aggiornalo.",
+		NEEDS_WANDERER = "Quests ha bisogno di un Wanderer più recente (1.4.243 o successivo): aggiornalo.",
 		STATUS_DONE = "Completata",
 		STATUS_ACTIVE = "Nel registro",
 		STATUS_AVAILABLE = "Da prendere",
@@ -236,4 +236,10 @@ ns.LOCALES.itIT = {
 		ENABLE_DESC = "La finestra delle missioni e le loro schede, la tua lista sullo schermo, chi le assegna sulla mappa, da dove vengono gli oggetti richiesti. Disattivato, torna la lista del gioco e non appare altro.",
 		NO_PLACE = "Nessuna missione qui per il tuo personaggio.",
 		LOADING_REWARDS = "Lettura delle ricompense",
+		NEXT_FROM = "Missione, %s",
+		NEXT_READY = "Pronta da consegnare",
+		NEXT_DOING = "In corso, obiettivi: %d su %d",
+		NEXT_OUTING = "La tua missione è già in corso",
+		NEXT_OPEN = "Apri la missione",
+		NEXT_OPEN_DESC = "La sua scheda in Wanderer Quests.",
 }

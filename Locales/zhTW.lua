@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: 繁體中文.
 ns.LOCALES.zhTW = {
-		NEEDS_WANDERER = "Quests 需要更新版本的 Wanderer（1.4.241 或更高）：請更新。",
+		NEEDS_WANDERER = "Quests 需要更新版本的 Wanderer（1.4.243 或更高）：請更新。",
 		STATUS_DONE = "已完成",
 		STATUS_ACTIVE = "已接受",
 		STATUS_AVAILABLE = "可接取",
@@ -236,4 +236,10 @@ ns.LOCALES.zhTW = {
 		ENABLE_DESC = "任務視窗及其詳情頁、畫面上的任務列表、地圖上的任務給予者、所需物品的來源。關閉後恢復遊戲內建的列表，不再顯示其他內容。",
 		NO_PLACE = "這裡沒有適合你角色的任務。",
 		LOADING_REWARDS = "正在讀取獎勵",
+		NEXT_FROM = "任務，%s",
+		NEXT_READY = "可以交付",
+		NEXT_DOING = "進行中，目標：%d/%d",
+		NEXT_OUTING = "你的任務已在進行中",
+		NEXT_OPEN = "打開任務",
+		NEXT_OPEN_DESC = "在 Wanderer Quests 中查看詳情。",
 }

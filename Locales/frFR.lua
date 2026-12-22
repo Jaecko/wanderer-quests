@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: Français.
 ns.LOCALES.frFR = {
-		NEEDS_WANDERER = "Quests a besoin d'un Wanderer plus récent (1.4.241 ou plus) : mettez-le à jour.",
+		NEEDS_WANDERER = "Quests a besoin d'un Wanderer plus récent (1.4.243 ou plus) : mettez-le à jour.",
 		STATUS_DONE = "Faite",
 		STATUS_ACTIVE = "En cours",
 		STATUS_AVAILABLE = "À prendre",
@@ -236,4 +236,10 @@ ns.LOCALES.frFR = {
 		ENABLE_DESC = "La fenêtre des quêtes et leurs fiches, votre liste à l'écran, les donneurs sur la carte, d'où viennent les objets demandés. Désactivé, la liste du jeu revient et rien d'autre n'apparaît.",
 		NO_PLACE = "Aucune quête ici pour votre personnage.",
 		LOADING_REWARDS = "Lecture des récompenses",
+		NEXT_FROM = "Quête, %s",
+		NEXT_READY = "Prête à rendre",
+		NEXT_DOING = "En cours, objectifs : %d sur %d",
+		NEXT_OUTING = "Votre quête est déjà en cours",
+		NEXT_OPEN = "Ouvrir la quête",
+		NEXT_OPEN_DESC = "Sa fiche dans Wanderer Quests.",
 }

@@ -227,6 +227,7 @@ local function Objectives(id)
 	end
 	return list
 end
+ns.Objectives = Objectives
 
 -- The quests followed: { id, index, title, level, tag, header, complete, failed, timeLeft, readAt, objectives,
 -- dungeon } in the log's order.

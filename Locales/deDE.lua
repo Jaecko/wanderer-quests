@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: Deutsch.
 ns.LOCALES.deDE = {
-		NEEDS_WANDERER = "Quests braucht ein neueres Wanderer (1.4.241 oder später): aktualisiere es.",
+		NEEDS_WANDERER = "Quests braucht ein neueres Wanderer (1.4.243 oder später): aktualisiere es.",
 		STATUS_DONE = "Erledigt",
 		STATUS_ACTIVE = "Im Questlog",
 		STATUS_AVAILABLE = "Annehmbar",
@@ -236,4 +236,10 @@ ns.LOCALES.deDE = {
 		ENABLE_DESC = "Das Questfenster und seine Blätter, deine Liste auf dem Bildschirm, die Questgeber auf der Karte, woher die verlangten Gegenstände kommen. Aus: Die Liste des Spiels kommt zurück, sonst erscheint nichts.",
 		NO_PLACE = "Hier gibt es keine Quest für deinen Charakter.",
 		LOADING_REWARDS = "Belohnungen werden gelesen",
+		NEXT_FROM = "Quest, %s",
+		NEXT_READY = "Abgabebereit",
+		NEXT_DOING = "Läuft, Ziele: %d von %d",
+		NEXT_OUTING = "Deine Quest läuft schon",
+		NEXT_OPEN = "Quest öffnen",
+		NEXT_OPEN_DESC = "Ihr Blatt in Wanderer Quests.",
 }

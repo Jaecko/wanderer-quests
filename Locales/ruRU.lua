@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: Русский.
 ns.LOCALES.ruRU = {
-		NEEDS_WANDERER = "Quests нужен более новый Wanderer (1.4.241 или новее): обновите его.",
+		NEEDS_WANDERER = "Quests нужен более новый Wanderer (1.4.243 или новее): обновите его.",
 		STATUS_DONE = "Выполнено",
 		STATUS_ACTIVE = "В журнале",
 		STATUS_AVAILABLE = "Можно взять",
@@ -236,4 +236,10 @@ ns.LOCALES.ruRU = {
 		ENABLE_DESC = "Окно заданий и их карточки, ваш список на экране, кто их даёт на карте, откуда берутся нужные предметы. Выключено: возвращается список игры, больше ничего не показывается.",
 		NO_PLACE = "Здесь нет заданий для вашего персонажа.",
 		LOADING_REWARDS = "Чтение наград",
+		NEXT_FROM = "Задание, %s",
+		NEXT_READY = "Можно сдать",
+		NEXT_DOING = "Выполняется, цели: %d из %d",
+		NEXT_OUTING = "Ваше задание уже выполняется",
+		NEXT_OPEN = "Открыть задание",
+		NEXT_OPEN_DESC = "Его карточка в Wanderer Quests.",
 }

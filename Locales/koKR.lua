@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: 한국어.
 ns.LOCALES.koKR = {
-		NEEDS_WANDERER = "Quests에는 더 새로운 Wanderer(1.4.241 이상)가 필요합니다. 업데이트하세요.",
+		NEEDS_WANDERER = "Quests에는 더 새로운 Wanderer(1.4.243 이상)가 필요합니다. 업데이트하세요.",
 		STATUS_DONE = "완료",
 		STATUS_ACTIVE = "퀘스트 목록",
 		STATUS_AVAILABLE = "수락 가능",
@@ -236,4 +236,10 @@ ns.LOCALES.koKR = {
 		ENABLE_DESC = "퀘스트 창과 상세 카드, 화면의 퀘스트 목록, 지도의 퀘스트 제공자, 필요한 아이템을 얻는 곳. 끄면 게임의 목록이 돌아오고 다른 것은 표시되지 않습니다.",
 		NO_PLACE = "여기에는 내 캐릭터가 할 퀘스트가 없습니다.",
 		LOADING_REWARDS = "보상을 읽는 중",
+		NEXT_FROM = "퀘스트, %s",
+		NEXT_READY = "완료 가능",
+		NEXT_DOING = "진행 중, 목표: %d/%d",
+		NEXT_OUTING = "이미 진행 중인 퀘스트가 있습니다",
+		NEXT_OPEN = "퀘스트 열기",
+		NEXT_OPEN_DESC = "Wanderer Quests의 퀘스트 정보입니다.",
 }

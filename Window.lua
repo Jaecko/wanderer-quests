@@ -1134,7 +1134,7 @@ end
 function ns.Init()
 	if not (W and W.RegisterExtension) then return end
 	-- (API 21: the tracker's title, objective and done roles; API 19: Util.MapOfArea, Skin.Beside; API 17: W.ChangeEverywhere; API 16: Util.ChatInsert; API 15: the kit's "⋯" and cards, its progress lines, the screen-fitted scale, Util.AfterFight)
-	if (W.API or 1) < 38 then return W.Print(L.NEEDS_WANDERER) end
+	if (W.API or 1) < 39 then return W.Print(L.NEEDS_WANDERER) end
 	-- (a weight, what you play, your talents changed: the gear judged again, at once when shown)
 	W.OnComparisonChanged(function()
 		ns.ForgetGear()
@@ -1196,6 +1196,7 @@ function ns.Init()
 			o.Under(o.Checkbox("quests", "remind", L.REMIND, L.REMIND_DESC), enabled, on)
 		end,
 	})
+	ns.InitGearOffers()
 	-- (where the items asked come from: under their tooltips, a card on a click)
 	if ns.InitSources then ns.InitSources() end
 	-- For the other addons (Wanderer Maps): a quest shown here, its sheet open.
