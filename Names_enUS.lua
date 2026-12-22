@@ -3,5 +3,7 @@
 -- pfQuest (MIT, Copyright (c) 2017-2021 Eric Mauser (Shagu), https://github.com/shagu/pfQuest) and
 -- NorgannonDB (GPL-3.0, compiled by Maro, https://github.com/zmarotrix/NorgannonDB, with QuestieDB (GPL-3.0)
 -- and DungeonJournal by Exehn (used with the author's permission, credited)).
+-- What they lack of some quests: DonData (https://github.com/WoW-Forever-Addons/dondata), from All The Things (MIT,
+-- Copyright (c) 2026 AllTheThings WoW Addon), CMaNGOS and ForeverDB (GPL-3.0, https://foreverdb.net): see CREDITS.md.
 -- World of Warcraft content belongs to Blizzard Entertainment.
 -- English names are in Names_Base.lua, loaded for every language: nothing more for this one.
