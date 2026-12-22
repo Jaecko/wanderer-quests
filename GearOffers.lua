@@ -36,7 +36,8 @@ local function Offers(most)
 	ns.EachRewardingQuest(ns.YourLevel() - BELOW, most, function(quest, status)
 		local place = ns.AreaName(quest.zone) or L.QUESTS
 		local tab, where = ns.PlaceOf(quest.id)
-		local outing = { key = "area:" .. tostring(quest.zone), name = place, note = status == "active" and L.NEXT_OUTING or nil,
+		local dungeon = ns.DUNGEONS and ns.DUNGEONS[quest.zone]
+		local outing = { key = "area:" .. tostring(quest.zone), name = place, group = dungeon and (dungeon.raid and "raid" or "dungeon") or "zone", note = status == "active" and L.NEXT_OUTING or nil,
 			open = function() if tab then ns.RevealPlace(tab, where) else ns.Reveal(quest.id) end end }
 		local note
 		for _, id in ipairs(ns.RewardIds(quest)) do
