@@ -701,15 +701,21 @@ local function Draw()
 	sheet.allTodo:SetShown(Todo() and true or false)
 	sheet.allShopping:SetShown(items > 0 and Shopping() ~= nil)
 	local margin = W.Skin.Margin() + 8
-	local left = nil
+	-- (side by side when the sheet is wide enough for both, else one over the other)
+	local left, foot = nil, 0
 	for _, button in ipairs({ sheet.allTodo, sheet.allShopping }) do
 		if button:IsShown() then
 			button:ClearAllPoints()
-			if left then button:SetPoint("LEFT", left, "RIGHT", 8, 0) else button:SetPoint("BOTTOMLEFT", sheet, "BOTTOMLEFT", margin, margin) end
+			if left and left:GetWidth() + 8 + button:GetWidth() <= sheet:GetWidth() - margin * 2 then
+				button:SetPoint("LEFT", left, "RIGHT", 8, 0)
+			else
+				button:SetPoint("BOTTOMLEFT", sheet, "BOTTOMLEFT", margin, margin + foot + (left and 6 or 0))
+				foot = foot + button:GetHeight() + (left and 6 or 0)
+			end
 			left = button
 		end
 	end
-	scroll:SetPoint("BOTTOMRIGHT", sheet, "BOTTOMRIGHT", -margin, margin + (left and 22 + 10 or 0))
+	scroll:SetPoint("BOTTOMRIGHT", sheet, "BOTTOMRIGHT", -margin, margin + (left and foot + 10 or 0))
 	scroll:SetVerticalScroll(math.min(scroll:GetVerticalScroll(), math.max(0, content:GetHeight() - scroll:GetHeight())))
 	if bar then bar:Set(content:GetHeight(), scroll:GetHeight(), scroll:GetVerticalScroll()) end
 	sheet.asks = asks

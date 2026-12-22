@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: Français.
 ns.LOCALES.frFR = {
-		NEEDS_WANDERER = "Quests a besoin d'un Wanderer plus récent (1.4.203 ou plus) : mettez-le à jour.",
+		NEEDS_WANDERER = "Quests a besoin d'un Wanderer plus récent (1.4.240 ou plus) : mettez-le à jour.",
 		PICK = "Choisissez un donjon à gauche.",
 		NONE = "Aucune quête de ce donjon n'est pour vous.",
 		STATUS_DONE = "Faite",

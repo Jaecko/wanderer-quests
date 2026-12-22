@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: 한국어.
 ns.LOCALES.koKR = {
-		NEEDS_WANDERER = "Quests에는 더 새로운 Wanderer(1.4.203 이상)가 필요합니다. 업데이트하세요.",
+		NEEDS_WANDERER = "Quests에는 더 새로운 Wanderer(1.4.240 이상)가 필요합니다. 업데이트하세요.",
 		PICK = "왼쪽에서 던전을 선택하세요.",
 		NONE = "이 던전에는 내게 맞는 퀘스트가 없습니다.",
 		STATUS_DONE = "완료",

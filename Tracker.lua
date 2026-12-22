@@ -149,30 +149,6 @@ function ns.WatchQuest(id)
 	return Add()
 end
 
--- The quest's kind as the game's log tells it, short after its level, as Classic writes it: "+" elite or for a
--- group ("[30+]"), "d" a dungeon ("[30d]"), "r" a raid ("[60r]"); "" for none. group: the players advised.
-function ns.TagMark(id, group)
-	local log = Log()
-	if not (id and log) then return "" end
-	local tagID, elite
-	local info = log.GetQuestTagInfo and Safe(log.GetQuestTagInfo, id)
-	if type(info) == "table" then
-		tagID, elite = Clean(info.tagID), Clean(info.isElite)
-	elseif not log.GetQuestTagInfo and _G.GetQuestTagInfo then
-		tagID = Clean((Safe(_G.GetQuestTagInfo, id)))
-	end
-	local consts = _G.Constants and _G.Constants.QuestConsts or {}
-	local tags = _G.Enum and _G.Enum.QuestTag or {}
-	if tagID and tagID == (consts.QUEST_INFO_RAID_ID or tags.Raid or 62) then return "r" end
-	if tagID and tagID == (consts.QUEST_INFO_DUNGEON_ID or tags.Dungeon or 81) then return "d" end
-	if Clean(Safe(log.IsEliteQuest, id)) then elite = true end
-	group = tonumber(group) or Clean(Safe(log.GetSuggestedGroupSize, id))
-	if elite or (tagID and tagID == (consts.QUEST_INFO_ELITE_ID or tags.Group or 1)) or (type(group) == "number" and group > 1) then
-		return "+"
-	end
-	return ""
-end
-
 -- Failed (its time ran out, the one to escort fell...).
 local function Failed(id, info)
 	local log = Log()
@@ -270,7 +246,7 @@ function ns.TrackedQuests()
 				if id and not Clean(info.isHidden) and Watched(id) then
 					local failed = Failed(id, info)
 					list[#list + 1] = { id = id, index = index, title = Clean(info.title) or ("#" .. id), level = Clean(info.level),
-						tag = ns.TagMark(id, Clean(info.suggestedGroup)), header = header, failed = failed,
+						tag = U.TagMark(id, Clean(info.suggestedGroup)), header = header, failed = failed,
 						complete = not failed and Clean(Safe(log.IsComplete, id)) and true or false, objectives = Objectives(id),
 						autoComplete = Clean(info.isAutoComplete) and true or false,
 						timeLeft = not failed and TimeLeft(id, index) or nil, readAt = GetTime(), dungeon = InDungeon(id) }
@@ -397,7 +373,8 @@ local function GiveGameFocus()
 	local super = _G.C_SuperTrack
 	if not (super and super.SetSuperTrackedQuestID and super.GetSuperTrackedQuestID) then return end
 	local mine = Store()
-	local id, gaveGame = mine.featured, mine.gaveGame
+	-- (the tracker off: none in front any more, the game's focus let go)
+	local id, gaveGame = ns.InFront(), mine.gaveGame
 	if id == gaveGame then return end
 	if InCombatLockdown() then return U.AfterFight("questsGameFocus", GiveGameFocus) end
 	local map = _G.WorldMapFrame
@@ -644,18 +621,7 @@ local function GoHandIn(who, quest)
 	return ns.Follow(who, { kind = "handin", quest = quest.id, label = quest.title })
 end
 
--- The game acts on the quest selected in its log: this one selected for a moment, the one you had put back after.
-local function WithSelected(id, act)
-	local log = Log()
-	if not (log and log.SetSelectedQuest) then return end
-	local before = log.GetSelectedQuest and Clean(Safe(log.GetSelectedQuest))
-	-- (the game's map open: its log's choice is left as it is, it would redraw the map's marks under our name)
-	if before ~= id and U.MapShown and U.MapShown() then return nil end
-	if before ~= id then Safe(log.SetSelectedQuest, id) end
-	local ok = act(log)
-	if before ~= id and log.GetSelectedQuest then Safe(log.SetSelectedQuest, before or 0) end
-	return ok
-end
+local WithSelected = U.WithSelectedQuest
 
 -- The items that go with a quest abandoned (the game's own question names them): their names, or nil.
 local function AbandonItems(log)

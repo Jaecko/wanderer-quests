@@ -12,12 +12,7 @@ local Safe, Clean = U.Safe, U.Clean
 
 -- An item's modified click, the game's way: Shift links it, Ctrl tries it on; true when handled (the sheet, the
 -- gear, the tracker share it).
-ns.ItemClick = rawget(U, "ItemClick") or function(link)
-	if link and IsModifiedClick() and HandleModifiedItemClick then
-		HandleModifiedItemClick(link)
-		return true
-	end
-end
+ns.ItemClick = U.ItemClick
 
 local MAX_DEPTH = 25 -- quests before quests, at most
 -- The category of each class's own quests (class id -> its quest sort), and the bands of levels they go by.
@@ -30,13 +25,7 @@ local ALLIANCE, HORDE = 77, 178 -- the races of each side (humans, dwarves, nigh
 local language = GetLocale and GetLocale() or "enUS"
 
 -- A chunk of text made into its table (nil when it cannot be).
-local function Read(source)
-	local compile = loadstring or load
-	local made = type(source) == "string" and compile and compile(source)
-	if not made then return nil end
-	local ok, value = pcall(made)
-	return ok and type(value) == "table" and value or nil
-end
+local Read = U.ReadSource
 
 -- The tables made when first needed (the window opened), then the text let go.
 local function LoadData()
@@ -1056,10 +1045,9 @@ end
 local function Skills()
 	if skills ~= nil then return skills or nil end
 	skills = false
-	local read = rawget(U, "Professions")
-	if not (read and _G.GetProfessions) then return nil end
+	if not _G.GetProfessions then return nil end
 	local mine = {}
-	for _, trade in ipairs(read() or EMPTY) do
+	for _, trade in ipairs(U.Professions() or EMPTY) do
 		if not trade.line then return nil end
 		mine[trade.line] = trade
 	end
