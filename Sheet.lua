@@ -81,7 +81,7 @@ end
 local function AddQuest(quest)
 	local status = ns.Status(quest)
 	local who = status == "active" and ns.Ender(quest) or ns.Giver(quest)
-	return W.AddTodo(L.TODO_QUEST:format(ns.QuestName(quest)), { key = "wquests:" .. quest.id, place = TodoPlace(who) })
+	return W.AddTodo(L.QUEST_NAMED:format(ns.QuestName(quest)), { key = "wquests:" .. quest.id, place = TodoPlace(who) })
 end
 
 -- Why a step of the route goes there: { kind, quest, label } (Wanderer Maps says it on the step).
@@ -515,7 +515,7 @@ local function ItemAsk(quest, ask, menu, behind)
 	end
 	local auction = not behind and Shopping()
 	if auction then
-		menu[#menu + 1] = { text = L.ADD_SHOPPING, glyph = "plus",
+		menu[#menu + 1] = { text = L.TO_SHOPPING, glyph = "plus",
 			onClick = function() auction.AddToShopping(ask.id, ask.count, ns.QuestName(quest)) end }
 	end
 	local lists = { { L.DROPPED_BY, ns.DropSources(ask.id), DROPPERS, L.DROPPED_ALSO }, { L.SOLD_BY, ns.SoldSources(ask.id), SELLERS },

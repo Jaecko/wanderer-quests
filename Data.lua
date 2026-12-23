@@ -444,7 +444,6 @@ local function KeepTexts(questID, objective, story)
 	kept[questID] = { objective or was[1], story or was[2] }
 	return true
 end
-ns.KeepTexts = KeepTexts -- (tests)
 
 local function TextsKnown(questID) return type(GameTexts()[questID]) == "table" end
 
@@ -1542,10 +1541,11 @@ local function ClassBands()
 end
 
 -- Gear ----------------------------------------------------------------------------------------------------
--- The quests whose reward is better for you: from GEAR_BELOW levels under yours to GEAR_ABOVE over it (a quest
--- far above says nothing yet, one far below is grey), for you, not done; grouped by the slot of their best
+-- The quests whose reward is better for you: from ns.GEAR_BELOW levels under yours (GearOffers.lua's too: one answer
+-- everywhere) to GEAR_ABOVE over it (a quest far above says nothing yet, older ones give nothing worth a trip), for you, not done; grouped by the slot of their best
 -- reward (Wanderer's comparison), the best gain first. Read again when asked after a change (ns.ForgetGear).
-local GEAR_ABOVE, GEAR_BELOW = 3, 6
+local GEAR_ABOVE = 3
+ns.GEAR_BELOW = 12
 local GEAR_SLOTS = {
 	{ "head", { "INVTYPE_HEAD" } }, { "neck", { "INVTYPE_NECK" } }, { "shoulder", { "INVTYPE_SHOULDER" } },
 	{ "back", { "INVTYPE_CLOAK" } }, { "chest", { "INVTYPE_CHEST", "INVTYPE_ROBE" } }, { "wrist", { "INVTYPE_WRIST" } },
@@ -1580,7 +1580,7 @@ local function Gear()
 	gear = { places = {}, ids = {}, gain = {}, coming = {} }
 	if not W.PlayChoice() then return gear end
 	local level = ns.YourLevel()
-	ns.EachRewardingQuest(level - GEAR_BELOW, level + GEAR_ABOVE, function(quest)
+	ns.EachRewardingQuest(level - ns.GEAR_BELOW, level + GEAR_ABOVE, function(quest)
 		local id, rewards = quest.id, ns.Rewards(quest)
 		local best
 		for _, list in ipairs({ rewards.choice, rewards.given }) do
@@ -2045,7 +2045,7 @@ end
 -- link that could not be made.
 function ns.SayToRoute(who, info)
 	local added, why = ns.AddToRoute(who, info)
-	if added then W.Print(ns.L.ROUTE_ADDED:format(who.name or "?")) elseif why ~= "full" and why ~= "here" and why ~= "off" then W.Print(ns.L.PIN_FAILED) end
+	if added then W.Print(ns.L.STEP_ADDED:format(who.name or "?")) elseif why ~= "full" and why ~= "here" and why ~= "off" then W.Print(ns.L.PIN_FAILED) end
 end
 function ns.SayLinkInChat(who)
 	if not ns.LinkInChat(who) then W.Print(ns.L.PIN_FAILED) end

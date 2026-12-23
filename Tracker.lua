@@ -136,7 +136,7 @@ function ns.WatchQuest(id)
 		-- (refused for another reason (the quest gone): nothing said)
 		if most and type(count) == "number" and count < most then return false end
 		local words = _G.QUEST_WATCH_TOO_MANY
-		W.Print((most and type(words) == "string" and words:find("%d", 1, true)) and words:format(most) or L.TRACKER_WATCH_FULL)
+		W.Print((most and type(words) == "string" and words:find("%d", 1, true)) and words:format(most) or L.WATCH_FULL)
 		return false
 	end
 	-- (a game's map open: followed here at once, in the game's list once it is closed)
@@ -341,7 +341,7 @@ function ns.TrackerModel()
 		quest.group = key
 		local group = byKey[key]
 		if not group then
-			group = { key = key, title = key == "dungeons" and L.TRACKER_DUNGEONS or (key == "other" and L.TRACKER_OTHER or key),
+			group = { key = key, title = key == "dungeons" and L.DUNGEONS or (key == "other" and L.TRACKER_OTHER or key),
 				quests = {}, first = position[quest.id] or 0 }
 			byKey[key] = group
 			groups[#groups + 1] = group
@@ -613,15 +613,7 @@ local function GoHandIn(who, quest)
 	return ns.Follow(who, { kind = "handin", quest = quest.id, label = quest.title })
 end
 
-local function Abandon(quest)
-	-- (the items that go with it, as the game's own question names them)
-	local lost = U.AbandonItems(quest.id)
-	local question = L.TRACKER_ABANDON_ASK:format(quest.title)
-	if lost then question = question .. "\n" .. L.ABANDON_ITEMS:format(lost) end
-	Skin.Ask(question, function()
-		if not U.AbandonQuest(quest.id) then W.Print(L.QUEST_REFUSED) end
-	end)
-end
+local function Abandon(quest) Skin.AskAbandon(quest.id, quest.title) end
 
 local function Share(quest)
 	if not U.ShareQuest(quest.id) then W.Print(L.QUEST_REFUSED) end
@@ -664,7 +656,7 @@ function ns.QuestActions(quest, where)
 		else
 			Add(L.TRACKER_FOLLOW, "plus", function() if ns.WatchQuest(quest.id) then Refresh() end end)
 		end
-		Add(L.TRACKER_ABANDON, "close", function() Abandon(quest) end)
+		Add(L.ABANDON, "close", function() Abandon(quest) end)
 	end
 	return list
 end
@@ -713,7 +705,7 @@ local function HeadingMenu(owner)
 		end)
 		menu:CreateDivider()
 		menu:CreateButton(L.TRACKER_PLACE, function() W.PlaceMode() end)
-		menu:CreateButton(L.TRACKER_SETTINGS, function() W.OpenOptions("ext:quests") end)
+		menu:CreateButton(L.SETTINGS, function() W.OpenOptions("ext:quests") end)
 	end)
 end
 

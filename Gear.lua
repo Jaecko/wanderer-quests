@@ -195,7 +195,7 @@ function ns.DrawGear()
 	-- (Wanderer's comparison turned off: nothing is judged, said so)
 	local compared = W.ComparisonOn()
 	if not compared then view.chosen = false end
-	view.pick:SetText(compared and L.GEAR_PICK or L.GEAR_COMPARE_OFF)
+	view.pick:SetText(compared and L.GEAR_PICK or L.COMPARE_OFF)
 	view.pick:SetShown(not view.chosen)
 	view.judged = view.chosen and not Waiting()
 	if view.chosen and not view.judged then view.loading:Start(L.LOADING_REWARDS) else view.loading:Stop() end

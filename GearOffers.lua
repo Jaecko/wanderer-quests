@@ -7,7 +7,6 @@ local L = ns.L
 local W = Wanderer
 local U = W and W.Util
 
-local BELOW = 12 -- (levels under yours: older quests give nothing worth a trip)
 local LATER = { level = true, shut = true } -- (not to be done yet, whatever the piece)
 
 local function StateWords(quest, status)
@@ -33,7 +32,7 @@ local function Offers(most)
 	local list = {}
 	if not ns.HasData() then return list end
 	ns.ReadYou()
-	ns.EachRewardingQuest(ns.YourLevel() - BELOW, most, function(quest, status)
+	ns.EachRewardingQuest(ns.YourLevel() - ns.GEAR_BELOW, most, function(quest, status)
 		local place = ns.AreaName(quest.zone) or L.QUESTS
 		local tab, where = ns.PlaceOf(quest.id)
 		local dungeon = ns.DUNGEONS and ns.DUNGEONS[quest.zone]
