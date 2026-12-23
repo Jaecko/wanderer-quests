@@ -1,7 +1,7 @@
 # Wanderer Quests
 
 Every quest of your class, your dungeons and your zones, in one quiet Wanderer window, and the quests you follow on screen. Made for World of Warcraft Forever.
-An extension of [Wanderer](https://github.com/Jaecko/wanderer): it needs Wanderer 1.4 or later.
+An extension of [Wanderer](https://github.com/Jaecko/wanderer): it needs Wanderer 1.4.253 or later.
 
 - Every quest of your class, of every dungeon and raid and of every zone, each with the quests that lead to it, as a tree; where you stand with each, a search by name, filters.
 - A quest's sheet: where you stand, a "Ready?" line, one main action (go to the giver, the objective, hand it in), what it asks and who drops it, its rewards judged for you, what comes next.
@@ -17,6 +17,7 @@ Download: [CurseForge](https://www.curseforge.com/wow/addons/wanderer-quests). M
 
 Wanderer Quests is free software under the GNU General Public License 3.0 or later (see LICENSE).
 Its data is generated from the [CMaNGOS classic database](https://github.com/cmangos/classic-db) (GPL-3.0)
-and [pfQuest](https://github.com/shagu/pfQuest) by Shagu (MIT); dungeon doors from Endless Map by Hadlock (GPL-3.0 or later),
+[pfQuest](https://github.com/shagu/pfQuest) by Shagu (MIT), [NorgannonDB](https://github.com/zmarotrix/NorgannonDB) by Maro (GPL-3.0)
+and [DonData](https://github.com/WoW-Forever-Addons/dondata) (All The Things, MIT; ForeverDB, GPL-3.0); dungeon doors from Endless Map by Hadlock (GPL-3.0 or later),
 library books from [Wowdee](https://wowdee.com) (MIT): see CREDITS.md.
 World of Warcraft content belongs to Blizzard Entertainment.

@@ -902,7 +902,7 @@ local function Create()
 	-- (the 5 of air over the tabs, in Wanderer's look)
 	local more = Skin.GameWindows() and 0 or 5
 	local maxHeight = math.max(MIN_HEIGHT + more, math.min(MAX_HEIGHT, (UIParent:GetHeight() or MAX_HEIGHT) - 48))
-	window = Skin.Window({ name = "WandererQuestsWindow", title = L.QUESTS, settings = "ext:quests", help = L.HELP_TIP, helpPad = L.HELP_TIP_PAD,
+	window = Skin.Window({ name = "WandererQuestsWindow", title = L.QUESTS, settings = { "ext:quests", "QUESTS_MAPLOW", "QUESTS_REMIND" }, help = L.HELP_TIP, helpPad = L.HELP_TIP_PAD,
 		point = { "CENTER", UIParent, "CENTER", 0, 40 }, save = "questsPos",
 		-- (the game's quest log sounds, as Wanderer's own reminders)
 		sounds = { "IG_QUEST_LOG_OPEN", "IG_QUEST_LOG_CLOSE" },
@@ -1134,7 +1134,7 @@ end
 function ns.Init()
 	if not (W and W.RegisterExtension) then return end
 	-- (API 21: the tracker's title, objective and done roles; API 19: Util.MapOfArea, Skin.Beside; API 17: W.ChangeEverywhere; API 16: Util.ChatInsert; API 15: the kit's "⋯" and cards, its progress lines, the screen-fitted scale, Util.AfterFight)
-	if (W.API or 1) < 44 then return W.Print(L.NEEDS_WANDERER) end -- (43: the shared words, durations, letters)
+	if (W.API or 1) < 45 then return W.Print(L.NEEDS_WANDERER) end -- (45: the windows' own settings from their cog)
 	-- (a weight, what you play, your talents changed: the gear judged again, at once when shown)
 	W.OnComparisonChanged(function()
 		ns.ForgetGear()

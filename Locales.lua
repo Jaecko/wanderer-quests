@@ -5,7 +5,7 @@ local _, ns = ...
 
 local LOCALES = {
 	enUS = {
-		NEEDS_WANDERER = "Quests needs a newer Wanderer (1.4.249 or later): update it.",
+		NEEDS_WANDERER = "Quests needs a newer Wanderer (1.4.253 or later): update it.",
 		STATUS_DONE = "Done",
 		STATUS_ACTIVE = "In your log",
 		STATUS_AVAILABLE = "To take",
@@ -59,7 +59,7 @@ local LOCALES = {
 		GEAR_BEST = "The best of your quests",
 		GEAR_EMPTY = "empty",
 		GEAR_NONE = "no better piece from a quest",
-		NEWS_LINES = "Every quest of your class, of the dungeons and of the zones, where you stand with each: a sign, a chip, a filter, a search by name.\nA quest's sheet beside the window: what to do, what it asks and who drops it, its rewards judged for you, who gives it and who takes it back, one main action.\nThe quests you could take on the world map, at their givers; a Gear tab with the best piece your quests can give; the library's books.\nWith Wanderer Maps: a route through a place's quests, every place one click from the arrow.",
+		NEWS_LINES = "75 more WoW Forever quests: each race's epic mount, Mount Hyjal and others, in the Wanderer Quests window.\nThe minimap arrow follows your quest: the one in front in your list is also the one the game follows, out of combat.\nA search that says where: each quest found shows its place on its line.\nLong titles readable in your list: they take two lines, and a larger text widens the list.",
 		GEAR_PICK = "Choose what you play above: the best pieces depend on how you play.",
 		PIN_ENTRANCE = "Pin the entrance",
 		ADD_TODO = "Add to reminders",

@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: Português (Brasil).
 ns.LOCALES.ptBR = {
-		NEEDS_WANDERER = "Quests precisa de um Wanderer mais recente (1.4.249 ou posterior): atualize-o.",
+		NEEDS_WANDERER = "Quests precisa de um Wanderer mais recente (1.4.253 ou posterior): atualize-o.",
 		STATUS_DONE = "Concluída",
 		STATUS_ACTIVE = "No registro",
 		STATUS_AVAILABLE = "Disponível",
@@ -56,7 +56,7 @@ ns.LOCALES.ptBR = {
 		GEAR_BEST = "O melhor das suas missões",
 		GEAR_EMPTY = "vazio",
 		GEAR_NONE = "nenhuma peça melhor de missão",
-		NEWS_LINES = "Cada missão da sua classe, das masmorras e das zonas, como você está com cada uma: um sinal, uma etiqueta, um filtro, uma busca por nome.\nA ficha de uma missão ao lado da janela: o que fazer, o que pede e quem deixa cair, as recompensas avaliadas para você, quem a dá e quem a recebe, uma só ação principal.\nAs missões para pegar no mapa do mundo, junto a quem as dá; uma aba Equipamento com a melhor peça que suas missões podem dar; os livros da biblioteca.\nCom o Wanderer Maps: uma rota pelas missões de um lugar, cada lugar a um clique da seta.",
+		NEWS_LINES = "Mais 75 missões do WoW Forever: a montaria épica de cada raça, o Monte Hyjal e outras, na janela do Wanderer Quests.\nA seta do minimapa segue sua missão: a que está em destaque na sua lista é também a que o jogo segue, fora de combate.\nUma busca que diz onde: cada missão encontrada mostra seu lugar na própria linha.\nTítulos longos legíveis na sua lista: eles ocupam duas linhas, e um texto maior alarga a lista.",
 		GEAR_PICK = "Escolha acima o que você joga: as melhores peças dependem de como você joga.",
 		PIN_ENTRANCE = "Marcar a entrada",
 		ADD_TODO = "Adicionar aos lembretes",

@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: 简体中文.
 ns.LOCALES.zhCN = {
-		NEEDS_WANDERER = "Quests 需要更新版本的 Wanderer（1.4.249 或更高）：请更新。",
+		NEEDS_WANDERER = "Quests 需要更新版本的 Wanderer（1.4.253 或更高）：请更新。",
 		STATUS_DONE = "已完成",
 		STATUS_ACTIVE = "已接受",
 		STATUS_AVAILABLE = "可接受",
@@ -56,7 +56,7 @@ ns.LOCALES.zhCN = {
 		GEAR_BEST = "任务能给的最佳装备",
 		GEAR_EMPTY = "空",
 		GEAR_NONE = "没有更好的任务装备",
-		NEWS_LINES = "你职业、地下城和区域的每个任务，以及你在每个任务上的进度：标志、标签、筛选、按名称搜索。\n窗口旁的任务详情：要做什么、需要什么及谁会掉落、按你评估的奖励、谁发布谁接收、一个主要操作。\n世界地图上可接的任务，标在发布者处；装备标签页列出任务能给你的最佳装备；图书馆的书。\n配合 Wanderer Maps：一条串起某地任务的路线，每个地点一键交给箭头。",
+		NEWS_LINES = "新增 75 个 WoW Forever 任务：各种族的史诗坐骑、海加尔山等，都在 Wanderer Quests 窗口中。\n小地图箭头跟随你的任务：脱离战斗时，列表中置前的任务也是游戏追踪的任务。\n搜索会告诉你地点：找到的每个任务都在同一行显示所在地点。\n列表中的长标题清晰可读：标题可占两行，文字放大时列表也会变宽。",
 		GEAR_PICK = "请在上方选择你的玩法：最佳装备取决于你的玩法。",
 		PIN_ENTRANCE = "标记入口",
 		ADD_TODO = "加入备忘",

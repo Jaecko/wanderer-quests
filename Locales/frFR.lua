@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: Français.
 ns.LOCALES.frFR = {
-		NEEDS_WANDERER = "Quests a besoin d'un Wanderer plus récent (1.4.249 ou plus) : mettez-le à jour.",
+		NEEDS_WANDERER = "Quests a besoin d'un Wanderer plus récent (1.4.253 ou plus) : mettez-le à jour.",
 		STATUS_DONE = "Faite",
 		STATUS_ACTIVE = "En cours",
 		STATUS_AVAILABLE = "À prendre",
@@ -56,7 +56,7 @@ ns.LOCALES.frFR = {
 		GEAR_BEST = "Le meilleur de vos quêtes",
 		GEAR_EMPTY = "vide",
 		GEAR_NONE = "aucune meilleure pièce de quête",
-		NEWS_LINES = "Chaque quête de votre classe, des donjons et des zones, où vous en êtes avec chacune : un signe, une puce, un filtre, une recherche par nom.\nLa fiche d'une quête à côté de la fenêtre : quoi faire, ce qu'elle demande et qui le laisse, ses récompenses jugées pour vous, qui la donne et qui la reprend, une seule action principale.\nLes quêtes à prendre sur la carte du monde, chez leurs donneurs ; un onglet Équipement avec la meilleure pièce que vos quêtes peuvent donner ; les livres de la bibliothèque.\nAvec Wanderer Maps : un trajet par les quêtes d'un lieu, chaque lieu à un clic de la flèche.",
+		NEWS_LINES = "75 quêtes de WoW Forever en plus : la monture épique de chaque race, le mont Hyjal et d'autres, dans la fenêtre de Wanderer Quests.\nLa flèche de la minicarte suit votre quête : celle en avant dans votre liste est aussi celle que suit le jeu, hors combat.\nUne recherche qui dit où : chaque quête trouvée montre son lieu sur sa ligne.\nDes titres longs lisibles dans votre liste : ils tiennent sur deux lignes, et un texte plus grand élargit la liste.",
 		GEAR_PICK = "Choisissez ce que vous jouez, en haut : les meilleures pièces dépendent de votre façon de jouer.",
 		PIN_ENTRANCE = "Épingler l'entrée",
 		ADD_TODO = "Ajouter au pense-bête",

@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: Italiano.
 ns.LOCALES.itIT = {
-		NEEDS_WANDERER = "Quests ha bisogno di un Wanderer più recente (1.4.249 o successivo): aggiornalo.",
+		NEEDS_WANDERER = "Quests ha bisogno di un Wanderer più recente (1.4.253 o successivo): aggiornalo.",
 		STATUS_DONE = "Completata",
 		STATUS_ACTIVE = "Nel registro",
 		STATUS_AVAILABLE = "Da prendere",
@@ -56,7 +56,7 @@ ns.LOCALES.itIT = {
 		GEAR_BEST = "Il meglio delle tue missioni",
 		GEAR_EMPTY = "vuoto",
 		GEAR_NONE = "nessun pezzo migliore da una missione",
-		NEWS_LINES = "Ogni missione della tua classe, delle spedizioni e delle zone, a che punto sei con ognuna: un segno, un'etichetta, un filtro, una ricerca per nome.\nLa scheda di una missione accanto alla finestra: cosa fare, cosa chiede e chi lo lascia cadere, le ricompense valutate per te, chi la dà e chi la riprende, una sola azione principale.\nLe missioni da prendere sulla mappa del mondo, da chi le dà; una scheda Equipaggiamento con il pezzo migliore che le tue missioni possono dare; i libri della biblioteca.\nCon Wanderer Maps: un percorso tra le missioni di un luogo, ogni luogo a un clic dalla freccia.",
+		NEWS_LINES = "75 missioni di WoW Forever in più: la cavalcatura epica di ogni razza, il Monte Hyjal e altre, nella finestra di Wanderer Quests.\nLa freccia della minimappa segue la tua missione: quella in evidenza nel tuo elenco è anche quella che segue il gioco, fuori dal combattimento.\nUna ricerca che dice dove: ogni missione trovata mostra il suo luogo sulla sua riga.\nTitoli lunghi leggibili nel tuo elenco: occupano due righe, e un testo più grande allarga l'elenco.",
 		GEAR_PICK = "Scegli in alto cosa giochi: i pezzi migliori dipendono da come giochi.",
 		PIN_ENTRANCE = "Segna l'ingresso",
 		ADD_TODO = "Aggiungi ai promemoria",

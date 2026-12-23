@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: Deutsch.
 ns.LOCALES.deDE = {
-		NEEDS_WANDERER = "Quests braucht ein neueres Wanderer (1.4.249 oder später): aktualisiere es.",
+		NEEDS_WANDERER = "Quests braucht ein neueres Wanderer (1.4.253 oder später): aktualisiere es.",
 		STATUS_DONE = "Erledigt",
 		STATUS_ACTIVE = "Im Questlog",
 		STATUS_AVAILABLE = "Annehmbar",
@@ -56,7 +56,7 @@ ns.LOCALES.deDE = {
 		GEAR_BEST = "Das Beste deiner Quests",
 		GEAR_EMPTY = "leer",
 		GEAR_NONE = "kein besseres Teil aus einer Quest",
-		NEWS_LINES = "Jede Quest deiner Klasse, der Dungeons und der Zonen, wo du bei jeder stehst: ein Zeichen, ein Chip, ein Filter, eine Suche nach Namen.\nDas Questblatt neben dem Fenster: was zu tun ist, was sie verlangt und wer es fallen lässt, ihre Belohnungen für dich bewertet, wer sie gibt und wer sie zurücknimmt, eine Hauptaktion.\nDie annehmbaren Quests auf der Weltkarte bei ihren Gebern; ein Ausrüstungs-Reiter mit dem besten Teil, das deine Quests geben können; die Bücher der Bibliothek.\nMit Wanderer Maps: eine Route durch die Quests eines Ortes, jeder Ort einen Klick vom Pfeil entfernt.",
+		NEWS_LINES = "75 weitere Quests aus WoW Forever: das epische Reittier jedes Volkes, der Berg Hyjal und andere, im Fenster von Wanderer Quests.\nDer Pfeil der Minikarte folgt deiner Quest: Die vorderste deiner Liste ist auch die, der das Spiel folgt, außerhalb des Kampfes.\nEine Suche, die sagt, wo: Jede gefundene Quest zeigt ihren Ort in ihrer Zeile.\nLange Titel lesbar in deiner Liste: Sie nehmen zwei Zeilen ein, und ein größerer Text verbreitert die Liste.",
 		GEAR_PICK = "Wähle oben, was du spielst: die besten Teile hängen davon ab, wie du spielst.",
 		PIN_ENTRANCE = "Eingang markieren",
 		ADD_TODO = "Auf den Merkzettel",
