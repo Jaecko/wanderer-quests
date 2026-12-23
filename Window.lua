@@ -1266,9 +1266,9 @@ function ns.Init()
 			if not settings then return out end
 			ns.ReadYou()
 			for _, giver in ipairs(ns.GiversOn(map, settings.mapLow)) do
-				local titles = {}
-				for _, quest in ipairs(giver.quests) do titles[#titles + 1] = ns.QuestName(quest) end
-				out[#out + 1] = { name = giver.who.name or "?", x = giver.x, y = giver.y, count = #giver.quests, titles = titles, quest = giver.quests[1].id }
+				local titles, ids = {}, {}
+				for index, quest in ipairs(giver.quests) do titles[index], ids[index] = ns.QuestName(quest), quest.id end
+				out[#out + 1] = { name = giver.who.name or "?", x = giver.x, y = giver.y, count = #giver.quests, titles = titles, ids = ids, quest = giver.quests[1].id }
 			end
 			return out
 		end }
