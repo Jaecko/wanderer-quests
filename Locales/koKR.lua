@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: 한국어.
 ns.LOCALES.koKR = {
-		NEEDS_WANDERER = "Quests에는 더 새로운 Wanderer(1.4.248 이상)가 필요합니다. 업데이트하세요.",
+		NEEDS_WANDERER = "Quests에는 더 새로운 Wanderer(1.4.249 이상)가 필요합니다. 업데이트하세요.",
 		STATUS_DONE = "완료",
 		STATUS_ACTIVE = "퀘스트 목록",
 		STATUS_AVAILABLE = "수락 가능",

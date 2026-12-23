@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: Italiano.
 ns.LOCALES.itIT = {
-		NEEDS_WANDERER = "Quests ha bisogno di un Wanderer più recente (1.4.248 o successivo): aggiornalo.",
+		NEEDS_WANDERER = "Quests ha bisogno di un Wanderer più recente (1.4.249 o successivo): aggiornalo.",
 		STATUS_DONE = "Completata",
 		STATUS_ACTIVE = "Nel registro",
 		STATUS_AVAILABLE = "Da prendere",

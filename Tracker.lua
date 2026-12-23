@@ -20,8 +20,7 @@ local W = Wanderer
 local U = W and W.Util
 local Skin = W and W.Skin
 -- (the family's gold: its accents)
--- (read at loading: an older Wanderer, that leaves this list asleep, may not have them)
-local SCREEN = rawget(Skin, "SCREEN_COLORS") or Skin.COLORS
+local SCREEN = Skin.SCREEN_COLORS
 local GOLD = SCREEN.gold
 local Safe, Clean = U.Safe, U.Clean
 local ItemClick = ns.ItemClick
@@ -58,12 +57,9 @@ local settled = false -- the game's list read and put away only once the world i
 -- Settings and what is kept --------------------------------------------------------------------------------------
 
 -- Wanderer Maps there, its atlas on: a click on a title shows the quest there, the pin on hover puts it in front.
--- (a Maps that says whether its atlas is on is asked; an older one is taken at its word)
 function ns.OnAtlas()
-	local maps = _G.WandererMaps
-	if not (type(maps) == "table" and maps.ShowQuest ~= nil) then return false end
-	if maps.AtlasOn then return maps.AtlasOn() and true or false end
-	return true
+	local maps = U.Sister("WandererMaps")
+	return maps and maps.ShowQuest and maps.AtlasOn() and true or false
 end
 
 -- The quest you pinned in front of the list (nil: none, or the list is off).

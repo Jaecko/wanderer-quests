@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: 简体中文.
 ns.LOCALES.zhCN = {
-		NEEDS_WANDERER = "Quests 需要更新版本的 Wanderer（1.4.248 或更高）：请更新。",
+		NEEDS_WANDERER = "Quests 需要更新版本的 Wanderer（1.4.249 或更高）：请更新。",
 		STATUS_DONE = "已完成",
 		STATUS_ACTIVE = "已接受",
 		STATUS_AVAILABLE = "可接受",

@@ -20,7 +20,7 @@ local MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_HEIGHT = 720, 610, 1600, 1100
 local LEFT_WIDTH = 290
 local LEFT_MAX = 400 -- (the places' column widens a little with the window, never narrower than at first)
 local GAP = 24
-local TABS_HEIGHT, UNDER_TABS = 30, 10 -- under the heading: the tabs on their rule, then the lists
+local TABS_AT, UNDER_TABS = 35, 10 -- the rule under the heading (the tabs stand on it, 5 of air above them), then the lists
 -- (the game look: the heading in the game's bar; the tabs, the search, the "?" and the cog on one top line, the
 -- game's divider under it, the lists under that)
 local GAME_LINE = 8 -- the tabs' frame from the window's top (their art standing a little over it)
@@ -769,11 +769,11 @@ local function MakeHeader(right)
 		if self.action == "route" then return ns.QuestRoute() end
 		GoEntrance()
 	end, "main")
-	header.main:SetHeight(28)
+	header.main:SetHeight(Skin.BUTTON.main)
 	header.main:SetPoint("TOPRIGHT", header, "TOPRIGHT", 0, 0)
 	Skin.Tooltip(header.main, function(self) return self.action == "route" and L.QUEST_ROUTE_DESC or L.PIN_DESC end)
 	header.counts = Skin.Text(header, "GameTooltipTextSmall", "soft")
-	header.counts:SetPoint("TOPLEFT", header, "TOPLEFT", 0, -34)
+	header.counts:SetPoint("TOPLEFT", header, "TOPLEFT", 0, -38)
 	-- The entrance, on a line of its own (one line, never under the button).
 	header.entrance = Skin.Text(header, "GameTooltipTextSmall", "muted")
 	header.entrance:SetJustifyH("LEFT")
@@ -807,7 +807,7 @@ local function PlaceAll(self, width, height)
 	local least, most = math.floor(LEFT_WIDTH * grow + 0.5), math.floor(LEFT_MAX * grow + 0.5)
 	local left = Skin.Within(math.floor(least + (width - WIDTH * grow) * 0.2 + 0.5), least, most)
 	-- (what the heading and the tabs take: the heading grows with the text)
-	local top = Skin.GameWindows() and GAME_TOP or self.bodyTop - 14 + TABS_HEIGHT + UNDER_TABS
+	local top = Skin.GameWindows() and GAME_TOP or self.bodyTop - 14 + TABS_AT + UNDER_TABS
 	local room = height - top - margin
 	local right = width - left - GAP - margin * 2
 	-- (the filter and its check on one line; on two when the words are long or the place chosen narrow)
@@ -838,7 +838,7 @@ local function BuildAll(self)
 		tabs:SetPoint("TOPLEFT", self, "TOPLEFT", margin, -GAME_LINE)
 		base:SetPoint("TOPLEFT", self, "TOPLEFT", margin, -GAME_RULE)
 	else
-		base:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -TABS_HEIGHT)
+		base:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -TABS_AT)
 		tabs:SetPoint("BOTTOMLEFT", base, "TOPLEFT", 0, 0)
 	end
 	base:SetPoint("RIGHT", self, "RIGHT", -margin, 0)
@@ -870,9 +870,7 @@ local function BuildAll(self)
 	self.right = right
 	right:SetPoint("TOPLEFT", dungeonList, "TOPRIGHT", GAP, 0)
 	right:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -margin, margin)
-	self.pick = Skin.Text(right, "GameTooltipText", "muted")
-	self.pick:SetPoint("TOP", right, "TOP", 0, -60)
-	self.pick:SetText(L.NO_PLACE)
+	self.pick = Skin.Empty(right, L.NO_PLACE)
 	MakeHeader(right)
 	questList = Skin.Table(right, {
 		width = WIDTH - LEFT_WIDTH - GAP - margin * 2, rows = MAX_ROWS, rowHeight = Skin.ROW.compact, titles = false, icon = false,
@@ -901,14 +899,16 @@ end
 
 local function Create()
 	-- (never taller than the screen: its foot always in reach)
-	local maxHeight = math.max(MIN_HEIGHT, math.min(MAX_HEIGHT, (UIParent:GetHeight() or MAX_HEIGHT) - 48))
+	-- (the 5 of air over the tabs, in Wanderer's look)
+	local more = Skin.GameWindows() and 0 or 5
+	local maxHeight = math.max(MIN_HEIGHT + more, math.min(MAX_HEIGHT, (UIParent:GetHeight() or MAX_HEIGHT) - 48))
 	window = Skin.Window({ name = "WandererQuestsWindow", title = L.QUESTS, settings = "ext:quests", help = L.HELP_TIP, helpPad = L.HELP_TIP_PAD,
 		point = { "CENTER", UIParent, "CENTER", 0, 40 }, save = "questsPos",
 		-- (the game's quest log sounds, as Wanderer's own reminders)
 		sounds = { "IG_QUEST_LOG_OPEN", "IG_QUEST_LOG_CLOSE" },
 		-- (its size is this character's, kept in the window's own state)
 		key = "quests", size = { get = function() return State().size end, set = function(width, height) State().size = { width, height } end },
-		width = WIDTH, height = HEIGHT, minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_WIDTH, maxHeight = maxHeight,
+		width = WIDTH, height = HEIGHT + more, minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT + more, maxWidth = MAX_WIDTH, maxHeight = maxHeight,
 		Build = BuildAll, Layout = PlaceAll })
 end
 
@@ -1134,7 +1134,7 @@ end
 function ns.Init()
 	if not (W and W.RegisterExtension) then return end
 	-- (API 21: the tracker's title, objective and done roles; API 19: Util.MapOfArea, Skin.Beside; API 17: W.ChangeEverywhere; API 16: Util.ChatInsert; API 15: the kit's "⋯" and cards, its progress lines, the screen-fitted scale, Util.AfterFight)
-	if (W.API or 1) < 43 then return W.Print(L.NEEDS_WANDERER) end -- (43: the shared words, durations, letters)
+	if (W.API or 1) < 44 then return W.Print(L.NEEDS_WANDERER) end -- (43: the shared words, durations, letters)
 	-- (a weight, what you play, your talents changed: the gear judged again, at once when shown)
 	W.OnComparisonChanged(function()
 		ns.ForgetGear()

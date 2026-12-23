@@ -5,7 +5,7 @@ local _, ns = ...
 
 local LOCALES = {
 	enUS = {
-		NEEDS_WANDERER = "Quests needs a newer Wanderer (1.4.248 or later): update it.",
+		NEEDS_WANDERER = "Quests needs a newer Wanderer (1.4.249 or later): update it.",
 		STATUS_DONE = "Done",
 		STATUS_ACTIVE = "In your log",
 		STATUS_AVAILABLE = "To take",

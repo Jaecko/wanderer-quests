@@ -85,7 +85,7 @@ end
 local function Sheet(parent, title, width)
 	local sheet = CreateFrame("Frame", nil, parent)
 	sheet:SetWidth(width)
-	sheet.title = Skin.Caps(sheet, title, "gold")
+	sheet.title = Skin.Caps(sheet, title, "kicker")
 	sheet.title:SetPoint("TOPLEFT")
 	sheet.slots = {}
 	for index, list in ipairs(COLUMNS) do
@@ -251,7 +251,6 @@ function ns.GearView(parent, width)
 		ns.ForgetGear()
 		ns.DrawGear()
 	end, L.PLAY_CHOICE_PICK)
-	view.play:SetHeight(24)
 	view.play:SetPoint("LEFT", label, "RIGHT", 10, 0)
 	Skin.Tooltip(view.play, L.PLAY_CHOICE_DESC)
 	view.worn = Sheet(view, L.GEAR_WORN, half)

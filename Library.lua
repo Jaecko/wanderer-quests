@@ -220,11 +220,11 @@ function ns.LibraryView(parent, width)
 	view.summary:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -10)
 	view.summary:SetJustifyH("LEFT")
 	view.librarian = Skin.Button(view, L.LIBRARY_LIBRARIAN, Librarian)
-	view.librarian:SetHeight(24)
+	view.librarian:SetHeight(Skin.BUTTON.main) -- (beside the route, as tall)
 	Skin.Tooltip(view.librarian, L.LIBRARY_LIBRARIAN_DESC)
 	-- (the main action, as the route of the other tabs' quests)
 	view.route = Skin.Button(view, L.LIBRARY_ROUTE, BooksRoute, "main")
-	view.route:SetHeight(28)
+	view.route:SetHeight(Skin.BUTTON.main)
 	view.route:SetPoint("TOPRIGHT")
 	Skin.Tooltip(view.route, L.LIBRARY_ROUTE_DESC)
 	list = Skin.Table(view, {
@@ -252,7 +252,7 @@ function ns.LibraryView(parent, width)
 		if self.route:IsShown() then
 			self.librarian:SetPoint("RIGHT", self.route, "LEFT", -6, 0)
 		else
-			self.librarian:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, -4)
+			self.librarian:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, 0)
 		end
 		local buttons = view.librarian:GetWidth() + (view.route:IsShown() and view.route:GetWidth() + 6 or 0)
 		local room = across - buttons - 10

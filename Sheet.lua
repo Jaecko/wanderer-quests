@@ -43,10 +43,8 @@ local READY_NO = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:14:14|t"
 -- Wanderer Auction's list, only while Auction is on (off: nothing it would take is offered). evenOff: the
 -- addon itself, to have it say it is off.
 local function Shopping(evenOff)
-	local auction = _G.WandererAuction
-	if not (type(auction) == "table" and auction.AddToShopping) then return nil end
-	if not evenOff and auction.IsOn and not auction.IsOn() then return nil end
-	return auction
+	local auction = evenOff and _G.WandererAuction or U.Sister("WandererAuction")
+	return auction and auction.AddToShopping and auction or nil
 end
 
 -- A place of the data for the reminders: { map, x, y (0 to 1), zone }.
@@ -476,7 +474,7 @@ local function Facts(quest, status, asks)
 		sheet.main:ClearAllPoints()
 		sheet.main:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -(y + 8))
 		sheet.main:SetPoint("RIGHT", content, "RIGHT", 0, 0)
-		y = y + 8 + 28 + 4
+		y = y + 8 + W.Skin.BUTTON.main + 4
 	end
 end
 
@@ -795,7 +793,7 @@ local function Build(frame)
 	sheet.main = W.Skin.Button(content, "", function(self)
 		if self.who then Follow(self.who, self.info) end
 	end, "main")
-	sheet.main:SetHeight(28)
+	sheet.main:SetHeight(W.Skin.BUTTON.main)
 	W.Skin.Tooltip(sheet.main, function(self) return self.tip end)
 	-- Items the game had not yet: drawn again when they come; what you carry, as it changes.
 	local drawSoon = U.Debounce(0.2, function() if sheet:IsShown() then Draw() end end)

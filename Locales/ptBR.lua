@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Wanderer Quests: Português (Brasil).
 ns.LOCALES.ptBR = {
-		NEEDS_WANDERER = "Quests precisa de um Wanderer mais recente (1.4.248 ou posterior): atualize-o.",
+		NEEDS_WANDERER = "Quests precisa de um Wanderer mais recente (1.4.249 ou posterior): atualize-o.",
 		STATUS_DONE = "Concluída",
 		STATUS_ACTIVE = "No registro",
 		STATUS_AVAILABLE = "Disponível",

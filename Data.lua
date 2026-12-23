@@ -57,6 +57,8 @@ function ns.HasData()
 end
 
 local function Names(kind) return ns.NAMES and ns.NAMES[kind] or {} end
+-- (a creature's: Wanderer's list, or here the few it does not have)
+local function CreatureName(id) return W.CreatureName(id) or Names("units")[id] end
 
 -- The creatures that drop what the quests ask (QuestData.lua: item -> creatures), turned around the first time a
 -- creature is asked about (a few milliseconds, once): npc id -> { item id, ... }, else nil. Wanderer marks them.
@@ -198,12 +200,11 @@ end
 -- An NPC or an object of the data: { kind, id, name, x, y, zone, faction } (nil when unknown).
 local function Someone(kind, id)
 	local entry = (kind == "Npc" and ns.UNITS or ns.OBJECTS or EMPTY)[id]
-	local names = Names(kind == "Npc" and "units" or "objects")
 	local place = entry and entry[1] or EMPTY
 	local x, y = place[1], place[2]
 	local moved = place[4] and OnNewMap(place)
 	if moved then x, y = moved[1], moved[2] end
-	return { kind = kind, id = id, name = names[id] or ("#" .. id), x = x, y = y, zone = place[3],
+	return { kind = kind, id = id, name = kind == "Npc" and CreatureName(id) or kind ~= "Npc" and Names("objects")[id] or ("#" .. id), x = x, y = y, zone = place[3],
 		faction = entry and entry[2] ~= "" and entry[2] or nil }
 end
 
@@ -360,7 +361,7 @@ function ns.ObjectivesOn(map)
 							EachSpawn(data.o, ask.id, map, function(x, y) Mark("use", ask.name, words, x, y) end)
 						else
 							for _, unit in ipairs(drops[ask.id] or EMPTY) do
-								local name = Names("units")[unit]
+								local name = CreatureName(unit)
 								EachSpawn(data.u, unit, map, function(x, y) Mark("loot", name, words or ask.name, x, y, unit) end)
 							end
 							-- (what lies on the ground: the plants, crates and chests that hold it)
@@ -1391,18 +1392,16 @@ function ns.GoOrSay(map, x, y, title, info)
 	return went
 end
 
--- Wanderer Maps, when it is there and on (its public table; an older one without IsOn counted on).
+-- Wanderer Maps, when it is there and on.
 function ns.Maps()
-	local found = _G.WandererMaps
-	if not (type(found) == "table" and found.Go) then return nil end
-	if found.IsOn and not found.IsOn() then return nil end
-	return found
+	local found = U.Sister("WandererMaps")
+	return found and found.Go and found or nil
 end
 
 -- Wanderer Bestiary, when it is there and on; with someone: only when it knows that creature.
 function ns.Bestiary(who)
-	local found = _G.WandererBestiary
-	if type(found) ~= "table" or not found.Show or (found.IsOn and not found.IsOn()) then return nil end
+	local found = U.Sister("WandererBestiary")
+	if not (found and found.Show) then return nil end
 	if who and not (who.kind == "Npc" and who.id and found.Known(who.id)) then return nil end
 	return found
 end
