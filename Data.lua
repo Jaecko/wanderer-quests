@@ -1307,6 +1307,72 @@ function ns.ChainStep(quest)
 	return chain[1], chain[2]
 end
 
+-- The road to a quest: every quest of yours to do before it, in order, itself last: { quest, state ("done",
+-- "active", "available", "level", "later") }. Of a choice, or of the versions of one quest: the one done, in your
+-- log, or open to you. A loop in the data ends the walk.
+local ROAD_MOST = 60
+function ns.ChainTo(final)
+	local out, seen = {}, {}
+	-- (one quest needed: itself, or the rival done or yours in its place)
+	local function Needed(id)
+		local quest = ns.Quest(id)
+		local rivals = quest and quest.exclusiveTo or EMPTY
+		if Done(id) or InLog(id) then return quest end
+		for _, rival in ipairs(rivals) do
+			if Done(rival) or InLog(rival) then return ns.Quest(rival) end
+		end
+		if ns.ForYou(quest) then return quest end
+		for _, rival in ipairs(rivals) do
+			local other = ns.Quest(rival)
+			if ns.ForYou(other) then return other end
+		end
+		return nil
+	end
+	-- (one of several is enough)
+	local function OneOf(list)
+		local first, open
+		for _, id in ipairs(list) do
+			local quest = ns.Quest(id)
+			if quest then
+				if Done(id) or InLog(id) then return quest end
+				if ns.ForYou(quest) then
+					first = first or quest
+					if not open and ns.Status(quest) == "available" then open = quest end
+				end
+			end
+		end
+		return open or first
+	end
+	local function Add(quest, depth)
+		if seen[quest.id] or depth > ROAD_MOST then return end
+		seen[quest.id] = true
+		local before = {}
+		if quest.any then
+			before[1] = OneOf(quest.before)
+		else
+			for _, id in ipairs(quest.before) do before[#before + 1] = Needed(id) end
+		end
+		for _, other in ipairs(before) do Add(other, depth + 1) end
+		out[#out + 1] = { quest = quest, before = before }
+	end
+	Add(final, 0)
+	-- (from the end: what comes before a quest done or in your log is behind you)
+	local behind = {}
+	for index = #out, 1, -1 do
+		local step = out[index]
+		local quest = step.quest
+		local status = ns.Status(quest)
+		if behind[quest.id] or status == "done" or status == "passed" then step.state = "done"
+		elseif status == "active" or status == "available" then step.state = status
+		elseif (quest.requiredLevel or 0) > (you.level or 1) then step.state = "level"
+		else step.state = "later" end
+		if step.state == "done" or step.state == "active" then
+			for _, other in ipairs(step.before) do behind[other.id] = true end
+		end
+	end
+	return out
+end
+
 -- A standing in the game's own words (its points: 3000 friendly, 9000 honored...).
 local STANDINGS = { { 42000, 8 }, { 21000, 7 }, { 9000, 6 }, { 3000, 5 }, { 0, 4 }, { -3000, 3 }, { -6000, 2 } }
 local function StandingWords(value)

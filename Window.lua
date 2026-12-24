@@ -1245,6 +1245,28 @@ function ns.Init()
 			ns.ShowSheet(quest, beside)
 			return true
 		end,
+		-- (Wanderer Adventures' page of the ways in: the road to a quest, itself last, nil when unknown: { id, name, level
+		-- (its required one), state ("done", "active", "available", "level", "later"), Sign(texture) })
+		Steps = function(id)
+			local final = Known(id)
+			if not final then return nil end
+			ns.ReadYou()
+			local out = {}
+			for _, step in ipairs(ns.ChainTo(final)) do
+				local quest = step.quest
+				out[#out + 1] = { id = quest.id, name = ns.QuestName(quest), level = quest.requiredLevel or 0, state = step.state,
+					Sign = function(texture) ns.SetSign(texture, quest, step.state == "done" and "done" or ns.Status(quest)) end }
+			end
+			return out
+		end,
+		-- (the sheet's one thing to do now for a quest: its words, what runs it, its sentence; nil: none)
+		StepAction = function(id)
+			local quest = Known(id)
+			if not quest then return nil end
+			local words, who, info, tip = ns.MainAction(quest, ns.Status(quest), ns.Asks(quest))
+			if not words then return nil end
+			return words, function() ns.Follow(who, info) end, tip
+		end,
 		HideSheet = function(beside) if ns.SheetOwner() == beside then ns.HideSheet() end end,
 		-- (the quest on the sheet beside that window now: nil when closed or beside another)
 		SheetQuest = function(beside)
